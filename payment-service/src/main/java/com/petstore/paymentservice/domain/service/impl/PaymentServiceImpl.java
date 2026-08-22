@@ -3,6 +3,9 @@ package com.petstore.paymentservice.domain.service.impl;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
+import com.petstore.paymentservice.api.dto.response.PaymentStatusResponse;
+import com.petstore.paymentservice.infra.repository.jpa.JpaPaymentRepository;
 
 import org.springframework.stereotype.Service;
 
@@ -23,6 +26,7 @@ import lombok.extern.slf4j.Slf4j;
 public class PaymentServiceImpl implements PaymentService {
 
     private final List<PaymentStrategy> strategies;
+    private final JpaPaymentRepository paymentRepository;
     private final Map<PaymentMethod, PaymentStrategy> strategyMap = new EnumMap<>(PaymentMethod.class);
 
     @PostConstruct
@@ -49,6 +53,18 @@ public class PaymentServiceImpl implements PaymentService {
     public PaymentCallbackResponse handleIpn(String paymentMethodStr, Map<String, String> params) {
         PaymentMethod method = PaymentMethod.valueOf(paymentMethodStr.toUpperCase());
         return getStrategy(method).handleReturn(params);
+    }
+
+    @Override
+    public PaymentStatusResponse getPaymentStatusByOrderId(UUID orderId) {
+        log.info("Checking payment status for orderId: {}", orderId);
+        return paymentRepository.findByOrderId(orderId)
+                .map(p -> PaymentStatusResponse.builder()
+                        .orderId(p.getOrderId())
+                        .status(p.getStatus())
+                        .transactionId(p.getTransactionId())
+                        .build())
+                .orElse(null);
     }
 
     private PaymentStrategy getStrategy(PaymentMethod method) {

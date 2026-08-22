@@ -46,6 +46,17 @@ public class PrivateOrderController {
     private final OrderService orderService;
     private final UserClient userClient;
 
+    @GetMapping("/{id}/status")
+    public ResponseEntity<Map<String, Object>> getOrderStatus(@PathVariable UUID id) {
+        log.info("Private API: Getting order status by id: {}", id);
+        return orderRepository.findById(id)
+                .map(o -> ResponseEntity.ok(Map.<String, Object>of(
+                        "orderId", o.getId(),
+                        "status", o.getStatus().name()
+                )))
+                .orElseGet(() -> ResponseEntity.notFound().build());
+    }
+
     @GetMapping("/{id}")
     public ResponseEntity<CreateOrderResponse> getOrderById(@PathVariable UUID id) {
         log.info("Private API: Getting order by id: {}", id);

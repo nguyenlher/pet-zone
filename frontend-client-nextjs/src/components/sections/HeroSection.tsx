@@ -37,7 +37,7 @@ export const HeroSection: React.FC = () => {
               Bộ sưu tập 2026 / 3D Lookbook
             </div>
             <h1 className="text-4xl sm:text-6xl lg:text-[64px] font-extrabold tracking-tight text-black leading-[1.06] uppercase">
-              TẤT CẢ CHO <br />
+              TẤT CẢ<br />
               CHO <br />
               NGƯỜI BẠN NHỎ
             </h1>

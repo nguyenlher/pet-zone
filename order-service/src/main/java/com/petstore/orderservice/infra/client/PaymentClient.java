@@ -1,14 +1,18 @@
 package com.petstore.orderservice.infra.client;
 
+import java.util.Optional;
 import java.util.UUID;
 
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
+import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.RestClient;
 
 import com.petstore.orderservice.api.dto.request.CreatePaymentRequest;
 import com.petstore.orderservice.api.dto.response.PaymentResponse;
+import com.petstore.orderservice.api.dto.response.PaymentStatusResponse;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -40,6 +44,23 @@ public class PaymentClient {
         } catch (Exception e) {
             log.error("Failed to create payment for order: {}", orderId, e);
             throw new RuntimeException("Failed to create payment: " + e.getMessage());
+        }
+    }
+
+    public Optional<PaymentStatusResponse> getPaymentStatus(UUID orderId) {
+        try {
+            PaymentStatusResponse response = paymentRestClient.get()
+                    .uri("/private/payments/orders/{orderId}/status", orderId)
+                    .header("X-API-KEY", apiKey)
+                    .retrieve()
+                    .body(PaymentStatusResponse.class);
+            return Optional.ofNullable(response);
+        } catch (HttpClientErrorException.NotFound e) {
+            log.info("No payment record found for order: {}", orderId);
+            return Optional.empty();
+        } catch (Exception e) {
+            log.error("Failed to query payment status from payment-service for order: {}", orderId, e);
+            throw e;
         }
     }
 }

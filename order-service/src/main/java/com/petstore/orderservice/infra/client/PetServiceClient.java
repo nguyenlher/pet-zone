@@ -45,17 +45,21 @@ public class PetServiceClient {
     }
     
     /**
-     * Reserve stock for a product
+     * Reserve stock for a product with orderId for idempotency
      * @throws InsufficientStockException if stock is not enough
      * @throws ProductNotFoundException if product not found
      */
-    public void reserveStock(UUID productId, Integer quantity) {
-        log.info("Reserving stock - productId: {}, quantity: {}", productId, quantity);
+    public void reserveStock(UUID productId, Integer quantity, UUID orderId) {
+        log.info("Reserving stock - productId: {}, quantity: {}, orderId: {}", productId, quantity, orderId);
         
         try {
+            String uri = "/private/stock/products/{productId}/reserve?quantity={quantity}";
+            if (orderId != null) {
+                uri += "&orderId=" + orderId;
+            }
+
             StockReservationResponse response = petRestClient.post()
-                    .uri("/private/stock/products/{productId}/reserve?quantity={quantity}", 
-                         productId, quantity)
+                    .uri(uri, productId, quantity)
                     .retrieve()
                     .onStatus(
                         status -> status.value() == 409, // CONFLICT
@@ -82,7 +86,7 @@ public class PetServiceClient {
                                            (response != null ? response.getMessage() : "Unknown error"));
             }
             
-            log.info("Successfully reserved stock - productId: {}, quantity: {}", productId, quantity);
+            log.info("Successfully reserved stock - productId: {}, quantity: {}, orderId: {}", productId, quantity, orderId);
             
         } catch (InsufficientStockException | ProductNotFoundException e) {
             throw e;
@@ -90,6 +94,10 @@ public class PetServiceClient {
             log.error("Unexpected error reserving stock for product: {}", productId, e);
             throw new RuntimeException("Failed to reserve stock", e);
         }
+    }
+
+    public void reserveStock(UUID productId, Integer quantity) {
+        reserveStock(productId, quantity, null);
     }
     
     /**
@@ -113,17 +121,23 @@ public class PetServiceClient {
     }
 
     /**
-     * Reserve a pet for an order
+     * Reserve a pet for an order with orderId for idempotency
      * @param petId the pet identifier
+     * @param orderId the order identifier
      * @throws PetNotAvailableException if pet is not available
      * @throws RuntimeException if pet service is unavailable
      */
-    public void reservePet(UUID petId) {
-        log.info("Reserving pet - petId: {}", petId);
+    public void reservePet(UUID petId, UUID orderId) {
+        log.info("Reserving pet - petId: {}, orderId: {}", petId, orderId);
 
         try {
+            String uri = "/private/stock/pets/{petId}/reserve";
+            if (orderId != null) {
+                uri += "?orderId=" + orderId;
+            }
+
             PetReservationResponse response = petRestClient.post()
-                    .uri("/private/stock/pets/{petId}/reserve", petId)
+                    .uri(uri, petId)
                     .retrieve()
                     .onStatus(
                         status -> status.value() == 409, // CONFLICT
@@ -150,7 +164,7 @@ public class PetServiceClient {
                         (response != null ? response.getMessage() : "Unknown error"));
             }
 
-            log.info("Successfully reserved pet - petId: {}", petId);
+            log.info("Successfully reserved pet - petId: {}, orderId: {}", petId, orderId);
 
         } catch (PetNotAvailableException e) {
             throw e;
@@ -158,6 +172,10 @@ public class PetServiceClient {
             log.error("Unexpected error reserving pet: {}", petId, e);
             throw new RuntimeException("Failed to reserve pet", e);
         }
+    }
+
+    public void reservePet(UUID petId) {
+        reservePet(petId, null);
     }
 
     /**

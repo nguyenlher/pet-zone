@@ -24,6 +24,14 @@ import lombok.NoArgsConstructor;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
+import java.time.Instant;
+import java.time.temporal.ChronoUnit;
+import java.util.Optional;
+
+import com.petstore.petservice.domain.model.enums.ReservationStatus;
+import com.petstore.petservice.infra.entity.ReservationEntity;
+import com.petstore.petservice.infra.repository.jpa.JpaReservationRepository;
+
 @RestController
 @RequestMapping("/private/stock")
 @RequiredArgsConstructor
@@ -32,21 +40,53 @@ public class PrivateStockReservationController {
     
     private final StockReservationService stockReservationService;
     private final PetReservationService petReservationService;
+    private final JpaReservationRepository reservationRepository;
     
     /**
-     * Reserve stock for a product
+     * Reserve stock for a product (Idempotent if orderId is provided)
      * Used internally by order-service
      */
     @PostMapping("/products/{productId}/reserve")
     public ResponseEntity<ReservationResponse> reserveStock(
             @PathVariable UUID productId,
-            @RequestParam Integer quantity) {
+            @RequestParam Integer quantity,
+            @RequestParam(required = false) UUID orderId) {
         
-        log.info("Received stock reservation request - productId: {}, quantity: {}", 
-                 productId, quantity);
+        log.info("Received stock reservation request - productId: {}, quantity: {}, orderId: {}", 
+                 productId, quantity, orderId);
+
+        // Idempotency check: if orderId is provided, check existing reservation
+        if (orderId != null) {
+            Optional<ReservationEntity> existing = reservationRepository
+                    .findByOrderIdAndItemTypeAndItemId(orderId, "PRODUCT", productId);
+            if (existing.isPresent() && existing.get().getStatus() != ReservationStatus.RELEASED) {
+                log.info("Stock already reserved for order: {} and product: {} (Idempotent response)", orderId, productId);
+                return ResponseEntity.ok(
+                    ReservationResponse.builder()
+                        .success(true)
+                        .message("Stock already reserved for order")
+                        .productId(productId)
+                        .quantity(quantity)
+                        .build()
+                );
+            }
+        }
         
         try {
             stockReservationService.reserveStock(productId, quantity);
+
+            if (orderId != null) {
+                reservationRepository.save(ReservationEntity.builder()
+                        .id(UUID.randomUUID())
+                        .orderId(orderId)
+                        .itemType("PRODUCT")
+                        .itemId(productId)
+                        .quantity(quantity)
+                        .status(ReservationStatus.RESERVED)
+                        .createdAt(Instant.now())
+                        .expiredAt(Instant.now().plus(20, ChronoUnit.MINUTES))
+                        .build());
+            }
             
             return ResponseEntity.ok(
                 ReservationResponse.builder()
@@ -99,13 +139,22 @@ public class PrivateStockReservationController {
     @PostMapping("/products/{productId}/restore")
     public ResponseEntity<ReservationResponse> restoreStock(
             @PathVariable UUID productId,
-            @RequestParam Integer quantity) {
+            @RequestParam Integer quantity,
+            @RequestParam(required = false) UUID orderId) {
         
-        log.info("Received stock restoration request - productId: {}, quantity: {}", 
-                 productId, quantity);
+        log.info("Received stock restoration request - productId: {}, quantity: {}, orderId: {}", 
+                 productId, quantity, orderId);
         
         try {
             stockReservationService.restoreStock(productId, quantity);
+
+            if (orderId != null) {
+                reservationRepository.findByOrderIdAndItemTypeAndItemId(orderId, "PRODUCT", productId)
+                        .ifPresent(r -> {
+                            r.setStatus(ReservationStatus.RELEASED);
+                            reservationRepository.save(r);
+                        });
+            }
             
             return ResponseEntity.ok(
                 ReservationResponse.builder()
@@ -130,15 +179,46 @@ public class PrivateStockReservationController {
     }
 
     /**
-     * Reserve a pet for an order.
+     * Reserve a pet for an order (Idempotent if orderId is provided).
      * Transitions status from AVAILABLE to RESERVED.
      */
     @PostMapping("/pets/{petId}/reserve")
-    public ResponseEntity<PetReservationResponse> reservePet(@PathVariable UUID petId) {
-        log.info("Received pet reservation request - petId: {}", petId);
+    public ResponseEntity<PetReservationResponse> reservePet(
+            @PathVariable UUID petId,
+            @RequestParam(required = false) UUID orderId) {
+        log.info("Received pet reservation request - petId: {}, orderId: {}", petId, orderId);
+
+        // Idempotency check: if orderId is provided, check existing reservation
+        if (orderId != null) {
+            Optional<ReservationEntity> existing = reservationRepository
+                    .findByOrderIdAndItemTypeAndItemId(orderId, "PET", petId);
+            if (existing.isPresent() && existing.get().getStatus() != ReservationStatus.RELEASED) {
+                log.info("Pet already reserved for order: {} and petId: {} (Idempotent response)", orderId, petId);
+                return ResponseEntity.ok(
+                    PetReservationResponse.builder()
+                        .success(true)
+                        .message("Pet already reserved for order")
+                        .petId(petId)
+                        .build()
+                );
+            }
+        }
 
         try {
             petReservationService.reservePet(petId);
+
+            if (orderId != null) {
+                reservationRepository.save(ReservationEntity.builder()
+                        .id(UUID.randomUUID())
+                        .orderId(orderId)
+                        .itemType("PET")
+                        .itemId(petId)
+                        .quantity(1)
+                        .status(ReservationStatus.RESERVED)
+                        .createdAt(Instant.now())
+                        .expiredAt(Instant.now().plus(20, ChronoUnit.MINUTES))
+                        .build());
+            }
 
             return ResponseEntity.ok(
                 PetReservationResponse.builder()
@@ -185,11 +265,21 @@ public class PrivateStockReservationController {
      * Transitions status from RESERVED back to AVAILABLE.
      */
     @PostMapping("/pets/{petId}/restore")
-    public ResponseEntity<PetReservationResponse> restorePet(@PathVariable UUID petId) {
-        log.info("Received pet restoration request - petId: {}", petId);
+    public ResponseEntity<PetReservationResponse> restorePet(
+            @PathVariable UUID petId,
+            @RequestParam(required = false) UUID orderId) {
+        log.info("Received pet restoration request - petId: {}, orderId: {}", petId, orderId);
 
         try {
             petReservationService.restorePet(petId);
+
+            if (orderId != null) {
+                reservationRepository.findByOrderIdAndItemTypeAndItemId(orderId, "PET", petId)
+                        .ifPresent(r -> {
+                            r.setStatus(ReservationStatus.RELEASED);
+                            reservationRepository.save(r);
+                        });
+            }
 
             return ResponseEntity.ok(
                 PetReservationResponse.builder()

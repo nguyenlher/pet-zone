@@ -1,5 +1,6 @@
 package com.petstore.petservice.api.consumer.message;
 
+import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 
@@ -17,8 +18,12 @@ import lombok.Setter;
 @NoArgsConstructor
 @JsonIgnoreProperties(ignoreUnknown = true)
 public class OrderConfirmedMessage {
+    private UUID eventId;
+    private String traceId;
+    private Instant timestamp;
     private UUID orderId;
     private UUID userId;
     private String status;
     private List<OrderItemMessage> items;
 }
+

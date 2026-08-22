@@ -30,15 +30,15 @@ public class PaymentEventConsumer {
     public void handlePaymentSucceeded(@Payload String payload, Acknowledgment acknowledgment) {
         try {
             PaymentSucceededMessage message = objectMapper.readValue(payload, PaymentSucceededMessage.class);
-            log.info("Received payment succeeded event for order: {}", message.getOrderId());
+            log.info("Received payment succeeded event for order: {}, eventId: {}", message.getOrderId(), message.getEventId());
             
-            orderService.updateOrderStatusFromPayment(message.getOrderId(), OrderStatus.CONFIRM);
+            orderService.updateOrderStatusFromPayment(message.getOrderId(), OrderStatus.CONFIRM, message.getEventId());
             log.info("Order {} status updated to CONFIRM after successful payment", message.getOrderId());
             
             acknowledgment.acknowledge();
         } catch (Exception e) {
-            log.error("Failed to process payment succeeded event", e);
-            // Don't acknowledge - message will be retried
+            log.error("Failed to process payment succeeded event: {}", payload, e);
+            throw new RuntimeException("Failed to process payment succeeded event", e);
         }
     }
 
@@ -50,16 +50,17 @@ public class PaymentEventConsumer {
     public void handlePaymentFailed(@Payload String payload, Acknowledgment acknowledgment) {
         try {
             PaymentFailedMessage message = objectMapper.readValue(payload, PaymentFailedMessage.class);
-            log.info("Received payment failed event for order: {}", message.getOrderId());
+            log.info("Received payment failed event for order: {}, eventId: {}", message.getOrderId(), message.getEventId());
             
             // Compensating transaction: Cancel order and restore inventory
-            orderService.cancelOrderDueToPaymentFailure(message.getOrderId(), message.getReason());
+            orderService.cancelOrderDueToPaymentFailure(message.getOrderId(), message.getReason(), message.getEventId());
             log.info("Order {} cancelled due to payment failure", message.getOrderId());
             
             acknowledgment.acknowledge();
         } catch (Exception e) {
-            log.error("Failed to process payment failed event", e);
-            // Don't acknowledge - message will be retried
+            log.error("Failed to process payment failed event: {}", payload, e);
+            throw new RuntimeException("Failed to process payment failed event", e);
         }
+
     }
 }

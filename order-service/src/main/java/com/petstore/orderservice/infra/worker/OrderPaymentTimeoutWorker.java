@@ -18,12 +18,14 @@ import org.redisson.api.RLock;
 import org.redisson.api.RedissonClient;
 import org.springframework.stereotype.Component;
 
+import com.petstore.orderservice.api.dto.response.PaymentStatusResponse;
 import com.petstore.orderservice.domain.model.Order;
 import com.petstore.orderservice.domain.model.enums.OrderStatus;
 import com.petstore.orderservice.domain.publisher.OrderPublisher;
 import com.petstore.orderservice.domain.repository.OrderRepository;
 import com.petstore.orderservice.domain.service.OrderPersistenceService;
 import com.petstore.orderservice.domain.service.impl.OrderDelayQueueServiceImpl;
+import com.petstore.orderservice.infra.client.PaymentClient;
 import com.petstore.orderservice.utils.properties.OrderTimeoutProperties;
 
 import lombok.RequiredArgsConstructor;
@@ -47,6 +49,7 @@ public class OrderPaymentTimeoutWorker {
     private final OrderPublisher orderPublisher;
     private final OrderDelayQueueServiceImpl orderDelayQueueService;
     private final OrderTimeoutProperties timeoutProperties;
+    private final PaymentClient paymentClient;
 
     private ExecutorService executorService;
     private volatile boolean running = true;
@@ -127,7 +130,7 @@ public class OrderPaymentTimeoutWorker {
     }
 
     /**
-     * Executes order cancellation logic inside protected lock.
+     * Executes order cancellation logic inside protected lock with payment status cross-check.
      */
     private void processOrderCancellation(UUID orderId) {
         Optional<Order> orderOpt = orderRepository.findById(orderId);
@@ -139,6 +142,23 @@ public class OrderPaymentTimeoutWorker {
         Order order = orderOpt.get();
         // Idempotency: only cancel if order is still waiting for payment
         if (order.getStatus() == OrderStatus.PENDING_PAYMENT) {
+            // Layer 1 cross-check: Verify payment status from payment-service before cancelling
+            try {
+                Optional<PaymentStatusResponse> paymentStatusOpt = paymentClient.getPaymentStatus(orderId);
+                if (paymentStatusOpt.isPresent()) {
+                    String paymentStatus = paymentStatusOpt.get().getStatus();
+                    if ("SUCCESS".equalsIgnoreCase(paymentStatus)) {
+                        log.info("Payment already succeeded for order: {}. Skipping timeout cancellation.", orderId);
+                        return;
+                    }
+                }
+            } catch (Exception e) {
+                // Network failure or payment-service unavailable: NEVER cancel blindly
+                log.warn("Payment service unavailable while checking order {} payment status. Postponing cancellation to prevent cancelling paid orders.", orderId);
+                scheduleRetry(orderId);
+                return;
+            }
+
             order.setStatus(OrderStatus.CANCELLED);
             order.setUpdatedAt(LocalDateTime.now());
             orderPersistenceService.saveOrder(order);

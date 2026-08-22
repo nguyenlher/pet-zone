@@ -1,6 +1,10 @@
 package com.petstore.paymentservice.api.controller.priv;
 
+import java.util.UUID;
+
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -8,6 +12,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.petstore.paymentservice.api.dto.request.CreatePaymentRequest;
 import com.petstore.paymentservice.api.dto.response.PaymentResponse;
+import com.petstore.paymentservice.api.dto.response.PaymentStatusResponse;
 import com.petstore.paymentservice.domain.service.PaymentService;
 
 import lombok.RequiredArgsConstructor;
@@ -33,6 +38,16 @@ public class PrivatePaymentController {
         String ipAddress = "127.0.0.1"; // Internal service call
 
         PaymentResponse response = paymentService.createPayment(request, ipAddress);
+        return ResponseEntity.ok(response);
+    }
+
+    @GetMapping("/orders/{orderId}/status")
+    public ResponseEntity<PaymentStatusResponse> getPaymentStatusByOrderId(@PathVariable UUID orderId) {
+        log.info("Private API: Getting payment status for order: {}", orderId);
+        PaymentStatusResponse response = paymentService.getPaymentStatusByOrderId(orderId);
+        if (response == null) {
+            return ResponseEntity.notFound().build();
+        }
         return ResponseEntity.ok(response);
     }
 }

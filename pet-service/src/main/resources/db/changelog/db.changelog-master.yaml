@@ -62,4 +62,21 @@ databaseChangeLog:
         - sqlFile:
             path: changes/008_insert_product_images.sql
             relativeToChangelogFile: true
+
+  - changeSet:
+      id: 009_create_processed_events
+      author: pet-service
+      changes:
+        - sqlFile:
+            path: changes/009_create_processed_events.sql
+            relativeToChangelogFile: true
+
+  - changeSet:
+      id: 010_create_reservations
+      author: pet-service
+      changes:
+        - sqlFile:
+            path: changes/010_create_reservations.sql
+            relativeToChangelogFile: true
+
   

@@ -1,5 +1,7 @@
 package com.petstore.orderservice.domain.service.impl;
 
+import java.nio.charset.StandardCharsets;
+import java.time.Instant;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -29,6 +31,8 @@ import com.petstore.orderservice.domain.service.OrderPersistenceService;
 import com.petstore.orderservice.domain.service.OrderService;
 import com.petstore.orderservice.exception.OrderNotFoundException;
 import com.petstore.orderservice.infra.client.PetServiceClient;
+import com.petstore.orderservice.infra.entity.ProcessedEventEntity;
+import com.petstore.orderservice.infra.repository.jpa.JpaProcessedEventRepository;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -51,9 +55,20 @@ public class OrderServiceImpl implements OrderService {
     private final OrderPublisher orderPublisher;
     private final OrderDelayQueueService orderDelayQueueService;
     private final RedissonClient redissonClient;
+    private final JpaProcessedEventRepository processedEventRepository;
+
+    @Value("${spring.kafka.consumer.group-id:order-service-group}")
+    private String paymentConsumerName;
+
+    @Value("${app.kafka.topics.payment.succeeded:payment.succeeded}")
+    private String paymentSucceededTopic;
+
+    @Value("${app.kafka.topics.payment.failed:payment.failed}")
+    private String paymentFailedTopic;
 
     @Value("${app.order.payment-timeout-minutes:15}")
     private long paymentTimeoutMinutes = 15;
+
 
     @Override
     public Order createOrder(UUID userId, List<OrderItem> items, OrderShippingDetail shippingDetail, String discountCode) {
@@ -85,18 +100,19 @@ public class OrderServiceImpl implements OrderService {
         // 4. Enrich and validate items with pricing and metadata BEFORE reserving stock
         List<OrderItem> enrichedItems = enrichOrderItems(items, petDTOMap, productDTOMap);
 
-        // 5. RESERVE STOCK & PET (Non-transactional, with compensating rollback on partial failure)
+        // 5. RESERVE STOCK & PET (Non-transactional, with pre-generated orderId as Idempotency Key)
+        UUID orderId = UUID.randomUUID();
         List<OrderItem> successfullyReservedItems = new ArrayList<>();
         try {
             for (OrderItem item : enrichedItems) {
                 if (item.getItemType() == ItemType.PRODUCT) {
-                    petServiceClient.reserveStock(item.getItemId(), item.getQuantity());
+                    petServiceClient.reserveStock(item.getItemId(), item.getQuantity(), orderId);
                     successfullyReservedItems.add(item);
-                    log.info("Reserved {} units of product: {}", item.getQuantity(), item.getItemId());
+                    log.info("Reserved {} units of product: {} for order: {}", item.getQuantity(), item.getItemId(), orderId);
                 } else if (item.getItemType() == ItemType.PET) {
-                    petServiceClient.reservePet(item.getItemId());
+                    petServiceClient.reservePet(item.getItemId(), orderId);
                     successfullyReservedItems.add(item);
-                    log.info("Reserved pet: {}", item.getItemId());
+                    log.info("Reserved pet: {} for order: {}", item.getItemId(), orderId);
                 }
             }
         } catch (Exception e) {
@@ -120,6 +136,7 @@ public class OrderServiceImpl implements OrderService {
         }
 
         Order order = Order.builder()
+                .id(orderId)
                 .userId(userId)
                 .items(enrichedItems)
                 .shippingDetail(shippingDetail)
@@ -131,21 +148,14 @@ public class OrderServiceImpl implements OrderService {
                 .createdAt(LocalDateTime.now())
                 .build();
 
-        // 8. Persist order in isolated DB transaction (with compensating rollback if DB fails)
+        // 8. Persist order and record outbox event atomically in DB transaction (with compensating rollback if DB fails)
         Order savedOrder;
         try {
-            savedOrder = orderPersistenceService.saveOrder(order);
+            savedOrder = orderPersistenceService.saveOrderAndRecordOutbox(order);
         } catch (Exception e) {
             log.error("Failed to persist order in database, triggering compensating rollback for reserved items...", e);
             rollbackReservation(successfullyReservedItems);
             throw e;
-        }
-
-        // 9. Publish order created event (after DB transaction is committed)
-        try {
-            orderPublisher.publishOrderCreated(savedOrder);
-        } catch (Exception e) {
-            log.error("Failed to publish order created event for order: {}", savedOrder.getId(), e);
         }
 
         // 10. Schedule payment timeout in Redis Delay Queue if order requires online payment
@@ -312,6 +322,19 @@ public class OrderServiceImpl implements OrderService {
     // Method to update order status from Kafka payment event with distributed locking
     @Transactional
     public void updateOrderStatusFromPayment(UUID orderId, OrderStatus newStatus) {
+        updateOrderStatusFromPayment(orderId, newStatus, null);
+    }
+
+    @Transactional
+    public void updateOrderStatusFromPayment(UUID orderId, OrderStatus newStatus, UUID eventId) {
+        UUID resolvedEventId = resolvePaymentEventId(eventId, orderId, paymentSucceededTopic);
+
+        if (processedEventRepository.existsByEventIdAndConsumerName(resolvedEventId, paymentConsumerName)) {
+            log.warn("Payment event {} already processed by {}, skipping payment update for order {}",
+                    resolvedEventId, paymentConsumerName, orderId);
+            return;
+        }
+
         RLock lock = redissonClient.getLock("order:lock:" + orderId);
         boolean acquired = false;
         try {
@@ -325,8 +348,19 @@ public class OrderServiceImpl implements OrderService {
             if (orderOpt.isPresent()) {
                 Order order = orderOpt.get();
                 if (order.getStatus() == OrderStatus.CANCELLED) {
-                    log.warn("Order {} was already CANCELLED (e.g. timed out). Ignoring payment status update to {}",
-                            orderId, newStatus);
+                    log.error("[CRITICAL ALERT] Order {} was already CANCELLED but received payment success! Transitioning to MANUAL_REFUND_NEEDED for admin intervention. Never restore to CONFIRM.", orderId);
+                    order.setStatus(OrderStatus.MANUAL_REFUND_NEEDED);
+                    order.setUpdatedAt(LocalDateTime.now());
+                    orderRepository.save(order);
+
+                    ProcessedEventEntity processedEvent = ProcessedEventEntity.builder()
+                            .eventId(resolvedEventId)
+                            .consumerName(paymentConsumerName)
+                            .eventType(paymentSucceededTopic)
+                            .aggregateId(orderId.toString())
+                            .processedAt(Instant.now())
+                            .build();
+                    processedEventRepository.save(processedEvent);
                     return;
                 }
                 order.setStatus(newStatus);
@@ -334,6 +368,15 @@ public class OrderServiceImpl implements OrderService {
                 orderRepository.save(order);
                 orderDelayQueueService.cancelPaymentTimeout(orderId);
                 log.info("Updated order {} status to {}", orderId, newStatus);
+
+                ProcessedEventEntity processedEvent = ProcessedEventEntity.builder()
+                        .eventId(resolvedEventId)
+                        .consumerName(paymentConsumerName)
+                        .eventType(paymentSucceededTopic)
+                        .aggregateId(orderId.toString())
+                        .processedAt(Instant.now())
+                        .build();
+                processedEventRepository.save(processedEvent);
 
                 if (newStatus == OrderStatus.CONFIRM) {
                     try {
@@ -362,6 +405,19 @@ public class OrderServiceImpl implements OrderService {
      */
     @Transactional
     public void cancelOrderDueToPaymentFailure(UUID orderId, String reason) {
+        cancelOrderDueToPaymentFailure(orderId, reason, null);
+    }
+
+    @Transactional
+    public void cancelOrderDueToPaymentFailure(UUID orderId, String reason, UUID eventId) {
+        UUID resolvedEventId = resolvePaymentEventId(eventId, orderId, paymentFailedTopic);
+
+        if (processedEventRepository.existsByEventIdAndConsumerName(resolvedEventId, paymentConsumerName)) {
+            log.warn("Payment event {} already processed by {}, skipping payment failure cancellation for order {}",
+                    resolvedEventId, paymentConsumerName, orderId);
+            return;
+        }
+
         Optional<Order> orderOpt = orderRepository.findById(orderId);
         if (orderOpt.isPresent()) {
             Order order = orderOpt.get();
@@ -372,6 +428,15 @@ public class OrderServiceImpl implements OrderService {
                 order.setUpdatedAt(LocalDateTime.now());
                 orderRepository.save(order);
                 orderDelayQueueService.cancelPaymentTimeout(orderId);
+
+                ProcessedEventEntity processedEvent = ProcessedEventEntity.builder()
+                        .eventId(resolvedEventId)
+                        .consumerName(paymentConsumerName)
+                        .eventType(paymentFailedTopic)
+                        .aggregateId(orderId.toString())
+                        .processedAt(Instant.now())
+                        .build();
+                processedEventRepository.save(processedEvent);
                 
                 // Publish order cancelled event for other services (e.g., inventory service)
                 try {
@@ -388,6 +453,16 @@ public class OrderServiceImpl implements OrderService {
             log.error("Order not found for payment failure cancellation: {}", orderId);
         }
     }
+
+
+    private UUID resolvePaymentEventId(UUID eventId, UUID orderId, String eventType) {
+        if (eventId != null) {
+            return eventId;
+        }
+        String source = (orderId != null ? orderId.toString() : "unknown") + ":" + eventType;
+        return UUID.nameUUIDFromBytes(source.getBytes(StandardCharsets.UTF_8));
+    }
+
 
     @Override
     @Transactional

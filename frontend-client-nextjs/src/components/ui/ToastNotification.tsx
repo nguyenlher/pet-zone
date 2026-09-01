@@ -16,9 +16,9 @@ export const ToastNotification: React.FC = () => {
             initial={{ opacity: 0, y: 20, scale: 0.95 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 20, scale: 0.95 }}
-            className="pointer-events-auto bg-black text-white px-5 py-4 rounded-none shadow-2xl border border-neutral-800 flex items-center gap-4 max-w-sm"
+            className="pointer-events-auto bg-[#111834] text-white px-5 py-3.5 rounded-2xl shadow-[0_14px_34px_rgba(17,24,52,0.22)] border border-white/10 flex items-center gap-3.5 max-w-sm"
           >
-            <div className="w-8 h-8 rounded-none bg-white text-black flex items-center justify-center shrink-0">
+            <div className="w-9 h-9 rounded-full bg-[#E58A94] text-white flex items-center justify-center shrink-0">
               <ShoppingBag className="w-4 h-4" />
             </div>
 
@@ -28,14 +28,14 @@ export const ToastNotification: React.FC = () => {
 
             <button
               onClick={() => setIsCartOpen(true)}
-              className="px-3 py-1.5 rounded-none border border-neutral-600 hover:border-white text-[10px] font-bold uppercase tracking-widest text-white transition-colors cursor-pointer shrink-0"
+              className="px-3.5 py-1.5 rounded-full bg-white/15 hover:bg-white/25 text-xs font-semibold text-white transition-colors cursor-pointer shrink-0"
             >
               Mở giỏ
             </button>
 
             <button
               onClick={() => setToastMessage(null)}
-              className="text-neutral-400 hover:text-white p-1 cursor-pointer"
+              className="text-white/60 hover:text-white p-1 cursor-pointer"
             >
               <X className="w-3.5 h-3.5" />
             </button>

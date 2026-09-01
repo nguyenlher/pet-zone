@@ -2,8 +2,7 @@
 
 import React, { useState } from 'react';
 import { StoreItem, isPetItem } from '../../types';
-import { Star, Plus, Eye, Check } from 'lucide-react';
-import { motion } from 'framer-motion';
+import { Star, Plus, Eye, Check, ShieldCheck } from 'lucide-react';
 import { useCart } from '../../context/CartContext';
 
 interface ProductCardProps {
@@ -20,7 +19,6 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
   const handleQuickAdd = (e: React.MouseEvent) => {
     e.stopPropagation();
     if (isInCart) {
-      // Already in cart -> open cart drawer to view
       setIsCartOpen(true);
       return;
     }
@@ -41,30 +39,27 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
       }).format(product.originalPrice)
     : null;
 
-  // Detect pet products and resolve pet name vs breed name
   const isPetProduct = isPetItem(product);
 
   let displayBadge = product.badge;
   let displayName = product.name;
 
-  if (isPetItem(product)) {
-    // 1. Resolve Pet Name for Top-Left Badge (e.g. "CHARLIE")
+  if (isPetProduct) {
     if (product.petName) {
-      displayBadge = product.petName.toUpperCase();
+      displayBadge = product.petName;
     } else {
       const match = product.name.match(/^(.+?)\s*\((.+?)\)$/);
       if (match) {
-        displayBadge = match[1].trim().toUpperCase();
+        displayBadge = match[1].trim();
       } else if (displayBadge?.toLowerCase() === 'xem 3d' || !displayBadge) {
-        displayBadge = product.name.toUpperCase();
+        displayBadge = product.name;
       }
     }
 
     if (displayBadge?.toUpperCase() === 'XEM 3D') {
-      displayBadge = (product.petName || displayName).toUpperCase();
+      displayBadge = product.petName || displayName;
     }
 
-    // 2. Resolve Name Below: Format as type + breed (e.g. "Chó Poodle", "Mèo Bengal")
     let breed = product.breedName;
     if (!breed) {
       const match = product.name.match(/^.+?\s*\((.+?)\)$/);
@@ -82,140 +77,143 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
     } else {
       displayName = breed;
     }
-  } else {
-    // For non-pet products (Thức Ăn, Quần Áo, Nhà / Chuồng, Phụ Kiện, etc.)
-    if (product.soldCount !== undefined) {
-      displayBadge = `Đã bán ${product.soldCount}`;
-    }
+  } else if (product.soldCount !== undefined) {
+    displayBadge = `Đã bán ${product.soldCount}`;
   }
 
+  const petHealthSummary = isPetProduct
+    ? product.specs?.['Tiêm phòng'] ||
+      product.specs?.['Độ tuổi'] ||
+      product.specs?.['Giới tính'] ||
+      'Đã kiểm định sức khỏe'
+    : null;
+
   return (
-    <div
+    <article
       onMouseEnter={() => setIsHovered(true)}
       onMouseLeave={() => setIsHovered(false)}
-      className="group relative flex flex-col bg-white border border-neutral-200 p-4 transition-colors duration-200 hover:border-black select-none cursor-pointer rounded-none"
       onClick={() => setQuickViewProduct(product)}
-    >
-      {/* Badges Overlay */}
-      <div className="absolute top-6 left-6 z-10 flex flex-col gap-1 pointer-events-none">
-        {displayBadge && (
-          <span className="px-2 py-0.5 text-[10px] font-bold tracking-widest uppercase bg-black text-white border border-white/20 rounded-none shadow-sm">
-            {displayBadge}
-          </span>
-        )}
-      </div>
-
-      {/* Quick View Button on Top Right */}
-      <button
-        onClick={(e) => {
-          e.stopPropagation();
+      onKeyDown={(e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
           setQuickViewProduct(product);
-        }}
-        className="absolute top-6 right-6 z-10 w-8 h-8 rounded-none bg-white border border-neutral-200 flex items-center justify-center text-neutral-600 hover:text-black hover:bg-neutral-50 transition-colors opacity-0 group-hover:opacity-100 shadow-sm"
-        title="Xem nhanh chi tiết"
-      >
-        <Eye className="w-3.5 h-3.5" />
-      </button>
-
-      {/* Product Image with Dual Angle Switch */}
-      <div className="relative w-full aspect-square rounded-none overflow-hidden bg-neutral-100 flex items-center justify-center border border-neutral-100">
-        {/* Primary Image */}
+        }
+      }}
+      tabIndex={0}
+      role="button"
+      aria-label={`Xem chi tiết ${displayName}`}
+      className="group relative flex flex-col h-full bg-white border border-[#1E1B18]/10 p-3.5 sm:p-4 transition-all duration-200 hover:-translate-y-0.5 hover:border-[#1E1B18]/25 shadow-[0_2px_10px_rgba(30,27,24,0.05)] select-none cursor-pointer rounded-2xl"
+    >
+      {/* Image Viewport */}
+      <div className="relative w-full aspect-square rounded-xl overflow-hidden bg-[#EFEAE2] flex items-center justify-center">
         <img
           src={product.image}
           alt={displayName}
           className={`absolute inset-0 w-full h-full object-cover transition-opacity duration-300 ${
-            isHovered ? 'opacity-0' : 'opacity-100'
+            isHovered && product.hoverImage ? 'opacity-0' : 'opacity-100'
           }`}
           loading="lazy"
         />
-        {/* Secondary Angle Image on Hover */}
-        <img
-          src={product.hoverImage}
-          alt={`${displayName} góc khác`}
-          className={`absolute inset-0 w-full h-full object-cover transition-opacity duration-300 ${
-            isHovered ? 'opacity-100' : 'opacity-0'
-          }`}
-          loading="lazy"
-        />
-
-        {/* Hover Darkening Overlay to make the THÊM GIỎ HÀNG button pop */}
-        <div
-          className={`absolute inset-0 bg-black/40 transition-opacity duration-300 pointer-events-none z-[5] ${
-            isHovered ? 'opacity-100' : 'opacity-0'
-          }`}
-        />
-
-        {/* Quick Add Button Centered in Image on Hover */}
-        <div className="absolute inset-0 z-10 flex items-center justify-center p-3 pointer-events-none">
-          <motion.button
-            initial={false}
-            animate={{
-              scale: isHovered ? 1 : 0.85,
-              opacity: isHovered ? 1 : 0,
-            }}
-            transition={{ duration: 0.2, ease: 'easeOut' }}
-            onClick={handleQuickAdd}
-            className={`pointer-events-auto px-4 py-2.5 rounded-none font-bold text-xs uppercase tracking-wider flex items-center justify-center gap-1.5 transition-all cursor-pointer shadow-xl ${
-              isInCart || isAdded
-                ? 'bg-neutral-900 text-white border border-neutral-700 hover:bg-black'
-                : 'bg-white text-black hover:bg-neutral-100'
+        {product.hoverImage && (
+          <img
+            src={product.hoverImage}
+            alt={`${displayName} góc khác`}
+            className={`absolute inset-0 w-full h-full object-cover transition-opacity duration-300 ${
+              isHovered ? 'opacity-100' : 'opacity-0'
             }`}
-            title={isInCart ? 'Đã có trong giỏ hàng - Bấm để xem giỏ' : 'Thêm vào giỏ hàng'}
-          >
-            {isInCart || isAdded ? (
-              <>
-                <Check className="w-3.5 h-3.5 text-white" />
-                <span>Đã thêm vào giỏ</span>
-              </>
-            ) : (
-              <>
-                <Plus className="w-3.5 h-3.5" />
-                <span>Thêm giỏ hàng</span>
-              </>
-            )}
-          </motion.button>
-        </div>
+            loading="lazy"
+          />
+        )}
+
+        {/* Top-left Context Badge */}
+        {displayBadge && (
+          <span className="absolute top-2.5 left-2.5 z-10 px-2.5 py-1 text-xs font-semibold bg-[#1E1B18]/85 text-white rounded-full backdrop-blur-sm pointer-events-none">
+            {displayBadge}
+          </span>
+        )}
+
+        {/* Top-right Quick View Icon */}
+        <button
+          type="button"
+          onClick={(e) => {
+            e.stopPropagation();
+            setQuickViewProduct(product);
+          }}
+          className="absolute top-2.5 right-2.5 z-10 w-9 h-9 rounded-full bg-white/95 border border-[#1E1B18]/10 flex items-center justify-center text-[#1E1B18] hover:bg-[#1E1B18] hover:text-white transition-colors shadow-sm cursor-pointer"
+          title="Xem chi tiết"
+          aria-label={`Xem chi tiết ${displayName}`}
+        >
+          <Eye className="w-4 h-4" />
+        </button>
       </div>
 
-      {/* Product Info */}
-      <div className="pt-3.5 flex flex-col flex-1 justify-between gap-2.5">
+      {/* Product / Pet Info */}
+      <div className="pt-3.5 flex flex-col flex-1 justify-between gap-3">
         <div>
-          <div className="flex items-center justify-between text-[11px] text-neutral-400 mb-1">
-            <span className="uppercase tracking-wider font-semibold text-[10px]">{product.category}</span>
-            <div className="flex items-center gap-1 font-medium text-neutral-500">
-              <Star className="w-3 h-3 fill-neutral-400 text-neutral-400" />
+          <div className="flex items-center justify-between text-xs mb-1">
+            <span className="font-semibold text-[#C85A32]">
+              {isPetProduct ? 'Thú cưng' : product.category}
+            </span>
+            <div className="flex items-center gap-1 font-semibold text-[#1E1B18]">
+              <Star className="w-3.5 h-3.5 fill-[#E59E2A] text-[#E59E2A]" />
               <span>{product.rating}</span>
             </div>
           </div>
 
-          <h3 className={`font-bold text-black text-sm tracking-wide line-clamp-1 group-hover:underline ${isPetProduct ? '' : 'uppercase'}`}>
+          <h3 className="font-bold text-[#1E1B18] text-sm sm:text-base line-clamp-1">
             {displayName}
           </h3>
 
-          <p className="text-xs text-neutral-500 line-clamp-1 mt-0.5">
-            {product.description}
-          </p>
+          {isPetProduct ? (
+            <p className="text-xs text-[#2F6B4F] font-medium flex items-center gap-1 mt-1 line-clamp-1">
+              <ShieldCheck className="w-3.5 h-3.5 shrink-0" />
+              <span>{petHealthSummary}</span>
+            </p>
+          ) : (
+            <p className="text-xs text-[#5C5650] line-clamp-1 mt-1">
+              {product.description}
+            </p>
+          )}
         </div>
 
-        {/* Stock Status & Price */}
-        <div className="flex items-center justify-between pt-2 border-t border-neutral-100">
-          <span className="text-[10px] font-bold uppercase tracking-wider text-neutral-500">
-            {product.inStock ? 'Sẵn hàng' : 'Hết hàng'}
-          </span>
-
-          {/* Pricing */}
-          <div className="text-right">
+        {/* Price + Always-visible Touch CTA (Mobile-first) */}
+        <div className="pt-2.5 border-t border-[#1E1B18]/10 flex items-center justify-between gap-2">
+          <div className="min-w-0">
             {formattedOriginalPrice && (
-              <span className="text-[11px] text-neutral-400 line-through mr-1.5">
+              <span className="text-xs text-[#5C5650]/70 line-through block leading-none mb-0.5">
                 {formattedOriginalPrice}
               </span>
             )}
-            <span className="text-sm font-extrabold text-black tracking-tight">
+            <span className="text-sm sm:text-base font-extrabold text-[#1E1B18] tracking-tight block truncate">
               {formattedPrice}
             </span>
           </div>
+
+          <button
+            type="button"
+            onClick={handleQuickAdd}
+            disabled={!product.inStock}
+            className={`min-h-[44px] px-3.5 py-2 rounded-full font-semibold text-xs flex items-center justify-center gap-1.5 transition-colors cursor-pointer shrink-0 disabled:opacity-45 disabled:cursor-not-allowed ${
+              isInCart || isAdded
+                ? 'bg-[#2F6B4F] text-white'
+                : 'bg-[#1E1B18] hover:bg-[#C85A32] text-white'
+            }`}
+            aria-label={isInCart ? 'Xem trong giỏ hàng' : `Thêm ${displayName} vào giỏ`}
+          >
+            {isInCart || isAdded ? (
+              <>
+                <Check className="w-3.5 h-3.5" />
+                <span>Trong giỏ</span>
+              </>
+            ) : (
+              <>
+                <Plus className="w-3.5 h-3.5" />
+                <span>{isPetProduct ? 'Đón bé' : 'Thêm'}</span>
+              </>
+            )}
+          </button>
         </div>
       </div>
-    </div>
+    </article>
   );
 };

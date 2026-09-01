@@ -48,7 +48,7 @@ export default async function CheckoutPage() {
   }
 
   return (
-    <main className="min-h-screen bg-white text-black pt-24 md:pt-28 pb-24 relative">
+    <main className="min-h-screen bg-[#F8F5F0] text-[#1E1B18] pt-24 md:pt-28 pb-24 relative">
       <CheckoutClientView initialUser={initialUser} accessToken={accessToken || null} />
     </main>
   );

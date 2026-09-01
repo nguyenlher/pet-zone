@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { Plus_Jakarta_Sans, Outfit } from 'next/font/google';
+import { Be_Vietnam_Pro, Plus_Jakarta_Sans } from 'next/font/google';
 import './globals.css';
 import { CartProvider } from '@/context/CartContext';
 import { AuthProvider } from '@/components/providers/AuthProvider';
@@ -9,20 +9,22 @@ import { CartDrawer } from '@/components/ui/CartDrawer';
 import { QuickViewModal } from '@/components/ui/QuickViewModal';
 import { ToastNotification } from '@/components/ui/ToastNotification';
 
+const beVietnamPro = Be_Vietnam_Pro({
+  subsets: ['vietnamese', 'latin'],
+  weight: ['400', '500', '600', '700'],
+  variable: '--font-be-vietnam',
+  display: 'swap',
+});
+
 const plusJakarta = Plus_Jakarta_Sans({
-  subsets: ['latin'],
+  subsets: ['vietnamese', 'latin'],
+  weight: ['600', '700', '800'],
   variable: '--font-plus-jakarta',
   display: 'swap',
 });
 
-const outfit = Outfit({
-  subsets: ['latin'],
-  variable: '--font-outfit',
-  display: 'swap',
-});
-
 export const metadata: Metadata = {
-  title: 'Pet Zone | Cửa hàng thú cưng',
+  title: 'Pet Zone',
   description:
     'Nền tảng thương mại điện tử chuyên cung cấp thức ăn hữu cơ sấy lạnh, bát gốm sứ công thái học 3D và phụ kiện cao cấp cho thú cưng hiện đại.',
   keywords: [
@@ -41,8 +43,8 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="vi" data-scroll-behavior="smooth" className={`${plusJakarta.variable} ${outfit.variable}`}>
-      <body className="min-h-screen bg-white text-black font-sans antialiased selection:bg-black selection:text-white">
+    <html lang="vi" data-scroll-behavior="smooth" className={`${beVietnamPro.variable} ${plusJakarta.variable}`}>
+      <body className="min-h-screen bg-[#F8F5F0] text-[#1E1B18] font-sans antialiased selection:bg-[#C85A32] selection:text-white">
         <ApiStatusProvider>
           <FallbackBanner />
           <AuthProvider>

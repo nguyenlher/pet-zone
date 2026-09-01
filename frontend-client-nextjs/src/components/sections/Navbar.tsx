@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
+import { usePathname } from 'next/navigation';
 import {
   ShoppingBag,
   Menu,
@@ -13,6 +14,7 @@ import {
   Shirt,
   Home,
   Package,
+  PawPrint,
 } from 'lucide-react';
 import { useCart } from '../../context/CartContext';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -28,10 +30,10 @@ interface NavLinkItem {
 }
 
 const NAV_LINKS: NavLinkItem[] = [
-  { name: 'Trang Chủ', href: '/' },
-  { name: 'Danh Mục', href: '/#categories', hasDropdown: true },
-  { name: 'Liên Hệ', href: '/#contact' },
+  { name: 'Trang chủ', href: '/' },
+  { name: 'Danh mục', href: '/#categories', hasDropdown: true },
   { name: '3D Studio', href: '/studio-3d' },
+  { name: 'Liên hệ', href: '/#contact' },
 ];
 
 const CATEGORY_ICONS: Record<string, React.ReactNode> = {
@@ -43,6 +45,8 @@ const CATEGORY_ICONS: Record<string, React.ReactNode> = {
 };
 
 export const Navbar: React.FC = () => {
+  const pathname = usePathname();
+  const isHome = pathname === '/';
   const { totalItems, setIsCartOpen } = useCart();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [categoryDropdownOpen, setCategoryDropdownOpen] = useState(false);
@@ -99,15 +103,21 @@ export const Navbar: React.FC = () => {
   };
 
   return (
-    <header className="fixed top-0 inset-x-0 z-40 bg-white/95 backdrop-blur-md border-b border-neutral-200 transition-colors duration-200">
+    <header
+      className={`fixed top-0 inset-x-0 z-40 backdrop-blur-md transition-colors duration-200 ${
+        isHome
+          ? 'bg-[#EAE2E4]/90 border-b border-transparent'
+          : 'bg-[#F8F5F0]/90 border-b border-[#1E1B18]/10'
+      }`}
+    >
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
         {/* Brand Logo */}
-        <Link href="/" className="flex items-center gap-2.5 group select-none">
-          <span className="font-extrabold text-lg sm:text-xl tracking-widest text-black uppercase">
-            PET ZONE
-          </span>
-          <span className="text-[10px] tracking-widest uppercase text-neutral-400 font-semibold border-l border-neutral-300 pl-2.5 hidden sm:inline">
-            STUDIO
+        <Link href="/" className="flex items-center gap-2 group select-none">
+          <div className="w-8 h-8 rounded-full bg-[#C85A32]/15 flex items-center justify-center text-[#C85A32] group-hover:scale-105 transition-transform">
+            <PawPrint className="w-4 h-4 fill-[#C85A32]" />
+          </div>
+          <span className="font-extrabold text-lg sm:text-xl tracking-tight text-[#1E1B18]">
+            Pet Zone
           </span>
         </Link>
 
@@ -123,12 +133,12 @@ export const Navbar: React.FC = () => {
               >
                 <Link
                   href={link.href}
-                  className="text-xs font-semibold uppercase tracking-widest text-neutral-600 hover:text-black transition-colors relative py-1 flex items-center gap-1 group"
+                  className="text-xs font-semibold text-[#1D1F24]/80 hover:text-[#111834] transition-colors relative py-1 flex items-center gap-1 group"
                 >
                   <span>{link.name}</span>
                   <ChevronDown
-                    className={`w-3.5 h-3.5 text-neutral-400 transition-transform duration-200 ${
-                      categoryDropdownOpen ? 'rotate-180 text-black' : 'group-hover:text-black'
+                    className={`w-3.5 h-3.5 text-[#6B6E78] transition-transform duration-200 ${
+                      categoryDropdownOpen ? 'rotate-180 text-[#111834]' : 'group-hover:text-[#111834]'
                     }`}
                   />
                 </Link>
@@ -142,7 +152,7 @@ export const Navbar: React.FC = () => {
                       transition={{ duration: 0.15, ease: 'easeOut' }}
                       className="absolute top-full left-0 pt-2 z-50 pointer-events-auto"
                     >
-                      <div className="w-56 bg-white border border-neutral-200 shadow-xl p-1 space-y-0.5 rounded-none">
+                      <div className="w-56 bg-white border border-[#111834]/10 shadow-[0_14px_34px_rgba(17,24,52,0.1)] p-1.5 space-y-0.5 rounded-2xl">
                         {STORE_CATEGORIES.map((cat) => {
                           const isPetCategory = cat.slug === 'thu-cung';
                           if (isPetCategory) {
@@ -153,7 +163,7 @@ export const Navbar: React.FC = () => {
                                 onMouseEnter={handlePetSubmenuEnter}
                                 onMouseLeave={handlePetSubmenuLeave}
                               >
-                                <div className="flex items-center justify-between px-3 py-2 text-xs font-medium text-neutral-700 hover:text-black hover:bg-neutral-50 transition-colors text-left rounded-none group/item cursor-pointer">
+                                <div className="flex items-center justify-between px-3 py-2 text-xs font-medium text-[#5B5E66] hover:text-[#111834] hover:bg-[#FBF9FA] transition-colors text-left rounded-xl group/item cursor-pointer">
                                   <Link
                                     href={`/category/${cat.slug}`}
                                     onClick={() => {
@@ -166,8 +176,8 @@ export const Navbar: React.FC = () => {
                                     <span>{cat.name}</span>
                                   </Link>
                                   <ChevronRight
-                                    className={`w-3.5 h-3.5 text-neutral-400 group-hover/item:text-black transition-transform duration-150 ${
-                                      petSubmenuOpen ? 'translate-x-0.5 text-black' : ''
+                                    className={`w-3.5 h-3.5 text-neutral-400 group-hover/item:text-[#111834] transition-transform duration-150 ${
+                                      petSubmenuOpen ? 'translate-x-0.5 text-[#111834]' : ''
                                     }`}
                                   />
                                 </div>
@@ -180,16 +190,16 @@ export const Navbar: React.FC = () => {
                                       animate={{ opacity: 1, x: 0 }}
                                       exit={{ opacity: 0, x: -6 }}
                                       transition={{ duration: 0.12, ease: 'easeOut' }}
-                                      className="absolute top-0 left-full pl-1 z-50 pointer-events-auto"
+                                      className="absolute top-0 left-full pl-1.5 z-50 pointer-events-auto"
                                     >
-                                      <div className="w-48 bg-white border border-neutral-200 shadow-xl p-1 space-y-0.5 rounded-none">
+                                      <div className="w-48 bg-white border border-[#111834]/10 shadow-[0_14px_34px_rgba(17,24,52,0.1)] p-1.5 space-y-0.5 rounded-2xl">
                                         <Link
                                           href="/category/thu-cung"
                                           onClick={() => {
                                             setCategoryDropdownOpen(false);
                                             setPetSubmenuOpen(false);
                                           }}
-                                          className="flex items-center justify-between px-3 py-2 text-xs font-semibold text-neutral-900 hover:text-black hover:bg-neutral-50 transition-colors text-left rounded-none border-b border-neutral-100"
+                                          className="flex items-center justify-between px-3 py-2 text-xs font-semibold text-[#111834] hover:bg-[#FBF9FA] transition-colors text-left rounded-xl border-b border-[#111834]/5"
                                         >
                                           <span>Tất cả thú cưng</span>
                                         </Link>
@@ -201,10 +211,10 @@ export const Navbar: React.FC = () => {
                                               setCategoryDropdownOpen(false);
                                               setPetSubmenuOpen(false);
                                             }}
-                                            className="flex items-center justify-between px-3 py-2 text-xs font-medium text-neutral-600 hover:text-black hover:bg-neutral-50 transition-colors text-left rounded-none group/subitem"
+                                            className="flex items-center justify-between px-3 py-2 text-xs font-medium text-[#5B5E66] hover:text-[#111834] hover:bg-[#FBF9FA] transition-colors text-left rounded-xl group/subitem"
                                           >
                                             <span>{pt.name}</span>
-                                            <span className="text-[10px] text-neutral-400 group-hover/subitem:text-black font-mono">Xem</span>
+                                            <span className="text-[10px] text-[#E58A94] font-semibold">Xem</span>
                                           </Link>
                                         ))}
                                       </div>
@@ -220,18 +230,18 @@ export const Navbar: React.FC = () => {
                               key={cat.id}
                               href={`/category/${cat.slug}`}
                               onClick={() => setCategoryDropdownOpen(false)}
-                              className="flex items-center gap-2.5 px-3 py-2 text-xs font-medium text-neutral-700 hover:text-black hover:bg-neutral-50 transition-colors text-left rounded-none group/item"
+                              className="flex items-center gap-2.5 px-3 py-2 text-xs font-medium text-[#5B5E66] hover:text-[#111834] hover:bg-[#FBF9FA] transition-colors text-left rounded-xl group/item"
                             >
                               {CATEGORY_ICONS[cat.slug] || <Package className="w-3.5 h-3.5 text-neutral-400 shrink-0" />}
                               <span>{cat.name}</span>
                             </Link>
                           );
                         })}
-                        <div className="border-t border-neutral-200 my-1" />
+                        <div className="border-t border-[#111834]/5 my-1" />
                         <Link
                           href="/category/all"
                           onClick={() => setCategoryDropdownOpen(false)}
-                          className="flex items-center gap-2.5 px-3 py-2 text-xs font-semibold text-neutral-900 hover:text-black hover:bg-neutral-50 transition-colors text-left rounded-none group/item"
+                          className="flex items-center gap-2.5 px-3 py-2 text-xs font-semibold text-[#111834] hover:bg-[#FBF9FA] transition-colors text-left rounded-xl group/item"
                         >
                           <span>Tất cả sản phẩm</span>
                         </Link>
@@ -244,7 +254,7 @@ export const Navbar: React.FC = () => {
               <Link
                 key={link.name}
                 href={link.href}
-                className="text-xs font-semibold uppercase tracking-widest text-neutral-600 hover:text-black transition-colors relative py-1 group"
+                className="text-xs font-semibold text-[#1D1F24]/80 hover:text-[#111834] transition-colors relative py-1 group"
               >
                 {link.name}
               </Link>
@@ -253,16 +263,16 @@ export const Navbar: React.FC = () => {
         </nav>
 
         {/* Right Actions */}
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-2.5">
           {/* Cart Trigger */}
           <button
             onClick={() => setIsCartOpen(true)}
-            className="relative p-2.5 border border-neutral-200 bg-white text-black hover:bg-neutral-50 transition-colors rounded-none cursor-pointer flex items-center justify-center"
+            className="relative min-w-[44px] min-h-[44px] p-2.5 border border-[#1E1B18]/15 bg-white text-[#1E1B18] hover:border-[#C85A32] transition-colors rounded-full cursor-pointer flex items-center justify-center"
             aria-label="Xem giỏ hàng"
           >
             <ShoppingBag className="w-4 h-4" />
             {totalItems > 0 && (
-              <span className="absolute -top-1.5 -right-1.5 h-4 min-w-[16px] px-1 bg-black text-white font-bold text-[10px] flex items-center justify-center rounded-none">
+              <span className="absolute -top-1 -right-1 h-5 min-w-[20px] px-1 bg-[#C85A32] text-white font-bold text-[11px] flex items-center justify-center rounded-full shadow-sm">
                 {totalItems}
               </span>
             )}
@@ -274,8 +284,8 @@ export const Navbar: React.FC = () => {
           {/* Mobile Menu Button */}
           <button
             onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-            className="p-2 border border-neutral-200 text-neutral-800 hover:bg-neutral-50 md:hidden rounded-none cursor-pointer"
-            aria-label="Toggle menu"
+            className="min-w-[44px] min-h-[44px] p-2 border border-[#1E1B18]/15 bg-white text-[#1E1B18] hover:border-[#C85A32] md:hidden rounded-full cursor-pointer flex items-center justify-center"
+            aria-label="Mở menu điều hướng"
           >
             {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
           </button>
@@ -290,36 +300,36 @@ export const Navbar: React.FC = () => {
             animate={{ opacity: 1, height: 'auto' }}
             exit={{ opacity: 0, height: 0 }}
             transition={{ duration: 0.2 }}
-            className="md:hidden border-b border-neutral-200 bg-white px-6 py-5 overflow-hidden"
+            className="md:hidden border-b border-[#111834]/10 bg-[#FBF9FA] px-6 py-5 overflow-hidden"
           >
             <nav className="flex flex-col gap-3">
               {NAV_LINKS.map((link) =>
                 link.hasDropdown ? (
-                  <div key={link.name} className="border-b border-neutral-100 pb-2">
+                  <div key={link.name} className="border-b border-[#111834]/5 pb-2">
                     <div className="flex items-center justify-between py-2">
                       <Link
                         href={link.href}
                         onClick={() => setMobileMenuOpen(false)}
-                        className="text-xs font-bold uppercase tracking-wider text-neutral-900 hover:text-black flex-1"
+                        className="text-xs font-bold text-[#1D1F24] hover:text-[#111834] flex-1"
                       >
                         {link.name}
                       </Link>
                       <button
                         type="button"
                         onClick={() => setMobileCategoryOpen(!mobileCategoryOpen)}
-                        className="p-1 text-neutral-500 hover:text-black"
+                        className="p-1 text-[#6B6E78] hover:text-[#111834]"
                         aria-label="Mở danh mục con"
                       >
                         <ChevronDown
                           className={`w-4 h-4 transition-transform duration-200 ${
-                            mobileCategoryOpen ? 'rotate-180 text-black' : ''
+                            mobileCategoryOpen ? 'rotate-180 text-[#111834]' : ''
                           }`}
                         />
                       </button>
                     </div>
 
                     {mobileCategoryOpen && (
-                      <div className="flex flex-col gap-1 pt-1 pb-2 pl-3 border-l border-neutral-200 ml-1">
+                      <div className="flex flex-col gap-1 pt-1 pb-2 pl-3 border-l border-[#E58A94]/40 ml-1">
                         {STORE_CATEGORIES.map((cat) => {
                           const isPetCategory = cat.slug === 'thu-cung';
                           if (isPetCategory) {
@@ -329,7 +339,7 @@ export const Navbar: React.FC = () => {
                                   <Link
                                     href={`/category/${cat.slug}`}
                                     onClick={() => setMobileMenuOpen(false)}
-                                    className="flex items-center gap-2 text-xs font-medium text-neutral-700 hover:text-black py-1 text-left flex-1"
+                                    className="flex items-center gap-2 text-xs font-medium text-[#5B5E66] hover:text-[#111834] py-1 text-left flex-1"
                                   >
                                     {CATEGORY_ICONS[cat.slug] || <Package className="w-3.5 h-3.5 text-neutral-400 shrink-0" />}
                                     <span>{cat.name}</span>
@@ -337,23 +347,23 @@ export const Navbar: React.FC = () => {
                                   <button
                                     type="button"
                                     onClick={() => setMobilePetTypesOpen(!mobilePetTypesOpen)}
-                                    className="p-1 text-neutral-400 hover:text-black"
+                                    className="p-1 text-[#6B6E78] hover:text-[#111834]"
                                     aria-label="Mở danh sách loại thú cưng"
                                   >
                                     <ChevronDown
                                       className={`w-3.5 h-3.5 transition-transform duration-200 ${
-                                        mobilePetTypesOpen ? 'rotate-180 text-black' : ''
+                                        mobilePetTypesOpen ? 'rotate-180 text-[#111834]' : ''
                                       }`}
                                     />
                                   </button>
                                 </div>
 
                                 {mobilePetTypesOpen && (
-                                  <div className="flex flex-col gap-1 pl-4 pb-1 border-l border-neutral-200 ml-2">
+                                  <div className="flex flex-col gap-1 pl-4 pb-1 border-l border-[#E58A94]/30 ml-2">
                                     <Link
                                       href="/category/thu-cung"
                                       onClick={() => setMobileMenuOpen(false)}
-                                      className="text-[11px] font-semibold text-neutral-900 hover:text-black py-1 text-left"
+                                      className="text-[11px] font-semibold text-[#111834] py-1 text-left"
                                     >
                                       Tất cả thú cưng
                                     </Link>
@@ -362,7 +372,7 @@ export const Navbar: React.FC = () => {
                                         key={pt.id}
                                         href={`/category/thu-cung?type=${pt.id}`}
                                         onClick={() => setMobileMenuOpen(false)}
-                                        className="text-[11px] font-medium text-neutral-500 hover:text-black py-1 text-left"
+                                        className="text-[11px] font-medium text-[#6B6E78] hover:text-[#111834] py-1 text-left"
                                       >
                                         {pt.name}
                                       </Link>
@@ -378,7 +388,7 @@ export const Navbar: React.FC = () => {
                               key={cat.id}
                               href={`/category/${cat.slug}`}
                               onClick={() => setMobileMenuOpen(false)}
-                              className="flex items-center gap-2 text-xs font-medium text-neutral-600 hover:text-black py-1.5 text-left group"
+                              className="flex items-center gap-2 text-xs font-medium text-[#5B5E66] hover:text-[#111834] py-1.5 text-left group"
                             >
                               {CATEGORY_ICONS[cat.slug] || <Package className="w-3.5 h-3.5 text-neutral-400 shrink-0" />}
                               <span>{cat.name}</span>
@@ -388,7 +398,7 @@ export const Navbar: React.FC = () => {
                         <Link
                           href="/category/all"
                           onClick={() => setMobileMenuOpen(false)}
-                          className="flex items-center gap-2 text-xs font-semibold text-black hover:underline py-1.5 text-left border-t border-neutral-100 mt-1"
+                          className="flex items-center gap-2 text-xs font-semibold text-[#111834] hover:underline py-1.5 text-left border-t border-[#111834]/5 mt-1"
                         >
                           <span>Tất cả sản phẩm</span>
                         </Link>
@@ -400,7 +410,7 @@ export const Navbar: React.FC = () => {
                     key={link.name}
                     href={link.href}
                     onClick={() => setMobileMenuOpen(false)}
-                    className="text-xs font-bold uppercase tracking-wider text-neutral-900 hover:text-black py-2 border-b border-neutral-100"
+                    className="text-xs font-bold text-[#1D1F24] hover:text-[#111834] py-2 border-b border-[#111834]/5"
                   >
                     {link.name}
                   </Link>
@@ -413,7 +423,7 @@ export const Navbar: React.FC = () => {
                     setMobileMenuOpen(false);
                     setIsCartOpen(true);
                   }}
-                  className="w-full py-3 bg-black text-white text-xs font-bold uppercase tracking-wider flex items-center justify-center gap-2 rounded-none hover:bg-neutral-800 transition-colors cursor-pointer"
+                  className="w-full py-3 bg-[#111834] text-white text-xs font-semibold flex items-center justify-center gap-2 rounded-full hover:bg-[#1c264f] transition-colors cursor-pointer"
                 >
                   <ShoppingBag className="w-4 h-4" />
                   Giỏ Hàng ({totalItems})

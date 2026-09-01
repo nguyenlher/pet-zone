@@ -126,12 +126,12 @@ export default function RegisterPage() {
   };
 
   return (
-    <div className="min-h-screen bg-white text-[#121316] flex flex-col justify-between">
+    <div className="min-h-screen bg-[#FBF9FA] text-[#1D1F24] flex flex-col justify-between">
       {/* Top Bar */}
       <header className="p-6 max-w-5xl mx-auto w-full flex items-center justify-between">
         <Link
           href="/"
-          className="inline-flex items-center gap-2 text-xs font-bold text-neutral-500 hover:text-black transition-colors uppercase tracking-wider"
+          className="inline-flex items-center gap-2 text-xs font-semibold text-[#5B5E66] hover:text-[#111834] transition-colors"
         >
           <ArrowLeft className="w-3.5 h-3.5" />
           <span>Trở về Trang chủ</span>
@@ -140,41 +140,40 @@ export default function RegisterPage() {
 
       {/* Main Container */}
       <main className="flex-1 flex items-center justify-center p-4 sm:p-6 py-10">
-        <div className="w-full max-w-[540px]">
+        <div className="w-full max-w-[540px] bg-white rounded-3xl p-6 sm:p-10 border border-[#111834]/5 shadow-[0_14px_40px_rgba(17,24,52,0.06)]">
           {/* Brand Header */}
-          <div className="text-center mb-10">
+          <div className="text-center mb-8">
             <div className="inline-flex items-center justify-center gap-2 mb-2">
-              <span className="text-xs uppercase font-extrabold tracking-[0.25em] text-neutral-400">
+              <span className="text-xs font-semibold text-[#E58A94]">
                 Tài khoản khách hàng
               </span>
             </div>
-            <h1 className="text-2xl sm:text-3xl font-black text-black tracking-tight">
+            <h1 className="text-2xl sm:text-3xl font-extrabold text-[#111834] tracking-tight">
               Pet Zone
             </h1>
           </div>
 
           {/* Navigation Tabs */}
-          <div className="grid grid-cols-2 border-b border-gray-200 mb-8">
+          <div className="grid grid-cols-2 bg-[#F4EFF1] p-1 rounded-full mb-8">
             <Link
               href="/auth/signin"
-              className="pb-4 text-center text-xs sm:text-sm font-bold tracking-widest uppercase text-gray-400 hover:text-gray-700 transition-colors"
+              className="py-2.5 text-center text-xs sm:text-sm font-semibold text-[#5B5E66] hover:text-[#111834] rounded-full transition-colors"
             >
-              ĐĂNG NHẬP
+              Đăng nhập
             </Link>
 
-            <div className="pb-4 text-center text-xs sm:text-sm font-bold tracking-widest uppercase text-black relative cursor-default">
-              ĐĂNG KÝ
-              <span className="absolute bottom-0 left-0 right-0 h-[2.5px] bg-black" />
+            <div className="py-2.5 text-center text-xs sm:text-sm font-semibold text-white bg-[#111834] rounded-full cursor-default shadow-sm">
+              Đăng ký
             </div>
           </div>
 
           {/* Form */}
-          <form onSubmit={handleRegisterSubmit} className="space-y-6">
+          <form onSubmit={handleRegisterSubmit} className="space-y-5">
             {/* 1. HỌ & TÊN (trên cùng) */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <label className="block text-xs font-bold text-gray-900 uppercase tracking-wider mb-2">
-                  HỌ
+                <label className="block text-xs font-semibold text-[#1D1F24] mb-2">
+                  Họ
                 </label>
                 <input
                   type="text"
@@ -182,13 +181,13 @@ export default function RegisterPage() {
                   value={lastName}
                   onChange={(e) => setLastName(e.target.value)}
                   placeholder="Nguyễn"
-                  className="w-full px-4 py-3.5 border border-gray-300 rounded-none text-sm text-gray-900 placeholder:text-gray-400 focus:outline-none focus:border-black transition-colors"
+                  className="w-full px-4 py-3.5 border border-[#111834]/15 rounded-xl text-sm text-[#1D1F24] placeholder:text-[#8E919A] focus:outline-none focus:border-[#E58A94] transition-colors"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-gray-900 uppercase tracking-wider mb-2">
-                  TÊN
+                <label className="block text-xs font-semibold text-[#1D1F24] mb-2">
+                  Tên
                 </label>
                 <input
                   type="text"
@@ -196,15 +195,15 @@ export default function RegisterPage() {
                   value={firstName}
                   onChange={(e) => setFirstName(e.target.value)}
                   placeholder="Văn A"
-                  className="w-full px-4 py-3.5 border border-gray-300 rounded-none text-sm text-gray-900 placeholder:text-gray-400 focus:outline-none focus:border-black transition-colors"
+                  className="w-full px-4 py-3.5 border border-[#111834]/15 rounded-xl text-sm text-[#1D1F24] placeholder:text-[#8E919A] focus:outline-none focus:border-[#E58A94] transition-colors"
                 />
               </div>
             </div>
 
             {/* 2. SỐ ĐIỆN THOẠI */}
             <div>
-              <label className="block text-xs font-bold text-gray-900 uppercase tracking-wider mb-2">
-                SỐ ĐIỆN THOẠI
+              <label className="block text-xs font-semibold text-[#1D1F24] mb-2">
+                Số điện thoại
               </label>
               <input
                 type="tel"
@@ -212,14 +211,14 @@ export default function RegisterPage() {
                 value={phoneNumber}
                 onChange={(e) => setPhoneNumber(e.target.value)}
                 placeholder="0912 345 678"
-                className="w-full px-4 py-3.5 border border-gray-300 rounded-none text-sm text-gray-900 placeholder:text-gray-400 focus:outline-none focus:border-black transition-colors"
+                className="w-full px-4 py-3.5 border border-[#111834]/15 rounded-xl text-sm text-[#1D1F24] placeholder:text-[#8E919A] focus:outline-none focus:border-[#E58A94] transition-colors"
               />
             </div>
 
             {/* 3. ĐỊA CHỈ EMAIL */}
             <div>
-              <label className="block text-xs font-bold text-gray-900 uppercase tracking-wider mb-2">
-                ĐỊA CHỈ EMAIL
+              <label className="block text-xs font-semibold text-[#1D1F24] mb-2">
+                Địa chỉ email
               </label>
               <input
                 type="email"
@@ -227,17 +226,17 @@ export default function RegisterPage() {
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="nguyenvana@gmail.com"
-                className="w-full px-4 py-3.5 border border-gray-300 rounded-none text-sm text-gray-900 placeholder:text-gray-400 focus:outline-none focus:border-black transition-colors"
+                className="w-full px-4 py-3.5 border border-[#111834]/15 rounded-xl text-sm text-[#1D1F24] placeholder:text-[#8E919A] focus:outline-none focus:border-[#E58A94] transition-colors"
               />
             </div>
 
-            {/* 4. MẬT KHẨ & XÁC NHẬN MẬT KHẨ */}
+            {/* 4. MẬT KHẨU & XÁC NHẬN MẬT KHẨU */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               {/* Password */}
               <div>
                 <div className="flex items-center justify-between mb-2">
-                  <label className="block text-xs font-bold text-gray-900 uppercase tracking-wider">
-                    MẬT KHẨU
+                  <label className="block text-xs font-semibold text-[#1D1F24]">
+                    Mật khẩu
                   </label>
                 </div>
                 <div className="relative">
@@ -247,17 +246,17 @@ export default function RegisterPage() {
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     placeholder="••••••••••••"
-                    className={`w-full px-4 py-3.5 pr-10 border rounded-none text-sm text-gray-900 placeholder:text-gray-400 focus:outline-none transition-colors ${
+                    className={`w-full px-4 py-3.5 pr-10 border rounded-xl text-sm text-[#1D1F24] placeholder:text-[#8E919A] focus:outline-none transition-colors ${
                       password
-                        ? 'bg-[#FEFEDF] border-gray-300 focus:border-black'
-                        : 'bg-white border-gray-300 focus:border-black'
+                        ? 'bg-[#FEFEDF] border-[#111834]/15 focus:border-[#E58A94]'
+                        : 'bg-white border-[#111834]/15 focus:border-[#E58A94]'
                     }`}
                   />
                   <button
                     type="button"
                     onClick={() => setShowPassword(!showPassword)}
                     tabIndex={-1}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-black transition-colors p-1"
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-[#6B6E78] hover:text-[#111834] transition-colors p-1"
                     title={showPassword ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
                   >
                     {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
@@ -268,8 +267,8 @@ export default function RegisterPage() {
               {/* Confirm Password */}
               <div>
                 <div className="flex items-center justify-between mb-2">
-                  <label className="block text-xs font-bold text-gray-900 uppercase tracking-wider">
-                    XÁC NHẬN MẬT KHẨU
+                  <label className="block text-xs font-semibold text-[#1D1F24]">
+                    Xác nhận mật khẩu
                   </label>
                   {/* Real-time match status indicator */}
                   {passwordsMatch && (
@@ -292,19 +291,19 @@ export default function RegisterPage() {
                     value={confirmPassword}
                     onChange={(e) => setConfirmPassword(e.target.value)}
                     placeholder="••••••••••••"
-                    className={`w-full px-4 py-3.5 pr-10 border rounded-none text-sm text-gray-900 placeholder:text-gray-400 focus:outline-none transition-colors ${
+                    className={`w-full px-4 py-3.5 pr-10 border rounded-xl text-sm text-[#1D1F24] placeholder:text-[#8E919A] focus:outline-none transition-colors ${
                       passwordsMismatch
-                        ? 'bg-[#FEFEDF] border-red-500 focus:border-red-600'
+                        ? 'bg-[#FEFEDF] border-red-400 focus:border-red-500'
                         : confirmPassword
-                        ? 'bg-[#FEFEDF] border-gray-300 focus:border-black'
-                        : 'bg-white border-gray-300 focus:border-black'
+                        ? 'bg-[#FEFEDF] border-[#111834]/15 focus:border-[#E58A94]'
+                        : 'bg-white border-[#111834]/15 focus:border-[#E58A94]'
                     }`}
                   />
                   <button
                     type="button"
                     onClick={() => setShowConfirmPassword(!showConfirmPassword)}
                     tabIndex={-1}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-black transition-colors p-1"
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-[#6B6E78] hover:text-[#111834] transition-colors p-1"
                     title={showConfirmPassword ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
                   >
                     {showConfirmPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
@@ -315,7 +314,7 @@ export default function RegisterPage() {
 
             {/* Error Message Box */}
             {errorMsg && (
-              <div className="border border-red-500 bg-white p-4 text-xs sm:text-sm text-red-600 leading-relaxed rounded-none">
+              <div className="border border-red-200 bg-red-50/70 p-4 text-xs sm:text-sm text-red-600 leading-relaxed rounded-xl">
                 {errorMsg.emailHighlight ? (
                   <span>
                     {errorMsg.text}
@@ -330,7 +329,7 @@ export default function RegisterPage() {
 
             {/* Success Message Box */}
             {success && (
-              <div className="border border-emerald-500 bg-emerald-50/50 p-4 text-xs sm:text-sm text-emerald-800 leading-relaxed rounded-none">
+              <div className="border border-emerald-200 bg-emerald-50/70 p-4 text-xs sm:text-sm text-emerald-800 leading-relaxed rounded-xl">
                 Đăng ký thành công! Đang chuyển hướng bạn tới trang đăng nhập...
               </div>
             )}
@@ -342,9 +341,9 @@ export default function RegisterPage() {
                   type="checkbox"
                   checked={agreed}
                   onChange={(e) => setAgreed(e.target.checked)}
-                  className="w-4 h-4 rounded-none accent-black cursor-pointer text-black"
+                  className="w-4 h-4 rounded accent-[#111834] cursor-pointer text-[#111834]"
                 />
-                <span className="text-xs sm:text-sm text-gray-800 font-medium">
+                <span className="text-xs sm:text-sm text-[#5B5E66] font-medium">
                   Tôi đồng ý với điều khoản và chính sách bảo mật.
                 </span>
               </label>
@@ -370,14 +369,14 @@ export default function RegisterPage() {
             <button
               type="submit"
               disabled={submitting || success || !captchaToken}
-              className="w-full bg-black hover:bg-neutral-800 text-white font-bold py-4 text-xs sm:text-sm tracking-widest uppercase transition-colors rounded-none disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer mt-4"
+              className="w-full bg-[#111834] hover:bg-[#1c264f] text-white font-semibold py-4 text-xs sm:text-sm transition-colors rounded-full disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer mt-4 shadow-md"
             >
-              {submitting ? 'ĐANG TẠO TÀI KHOẢN...' : 'TẠO TÀI KHOẢN'}
+              {submitting ? 'Đang tạo tài khoản...' : 'Tạo tài khoản'}
             </button>
           </form>
 
           {/* Footer note */}
-          <p className="text-center text-xs text-gray-400 mt-10">
+          <p className="text-center text-xs text-[#8E919A] mt-8">
             © {new Date().getFullYear()} Pet Zone. Giao thức xác thực an toàn chuẩn OpenID Connect.
           </p>
         </div>

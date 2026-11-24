@@ -1,0 +1,20 @@
+package com.petstore.paymentservice.domain.model.command;
+
+import lombok.AllArgsConstructor;
+import lombok.Builder;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
+
+@Getter
+@Setter
+@Builder
+@NoArgsConstructor
+@AllArgsConstructor
+public class PaymentRefundResult {
+    private boolean success;
+    private String refundStatus;      // "COMPLETED", "PENDING", "FAILED"
+    private String gatewayRefundId;
+    private String message;
+}
+

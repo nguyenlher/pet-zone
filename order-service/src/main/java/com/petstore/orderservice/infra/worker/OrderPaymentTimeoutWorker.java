@@ -25,7 +25,7 @@ import com.petstore.orderservice.domain.publisher.OrderPublisher;
 import com.petstore.orderservice.domain.repository.OrderRepository;
 import com.petstore.orderservice.domain.service.OrderPersistenceService;
 import com.petstore.orderservice.domain.service.impl.OrderDelayQueueServiceImpl;
-import com.petstore.orderservice.infra.client.PaymentClient;
+import com.petstore.orderservice.domain.client.PaymentClient;
 import com.petstore.orderservice.utils.properties.OrderTimeoutProperties;
 
 import lombok.RequiredArgsConstructor;

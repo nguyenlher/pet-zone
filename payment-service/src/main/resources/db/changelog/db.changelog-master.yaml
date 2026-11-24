@@ -20,4 +20,24 @@ databaseChangeLog:
         - sqlFile:
             path: changes/003_create_outbox_events.sql
             relativeToChangelogFile: true
-
+  - changeSet:
+      id: 004_payment_currency_numeric
+      author: petzone
+      changes:
+        - sqlFile:
+            path: changes/004_payment_currency_numeric.sql
+            relativeToChangelogFile: true
+  - changeSet:
+      id: 005_state_machine_and_attempts
+      author: petzone
+      changes:
+        - sqlFile:
+            path: changes/005_state_machine_and_attempts.sql
+            relativeToChangelogFile: true
+  - changeSet:
+      id: 006_webhook_inbox_and_refunds
+      author: petzone
+      changes:
+        - sqlFile:
+            path: changes/006_webhook_inbox_and_refunds.sql
+            relativeToChangelogFile: true

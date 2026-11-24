@@ -36,7 +36,6 @@ spring:
         enable.idempotence: true
     concurrency: ${KAFKA_CONCURRENCY:3}
 
-
 server:
   port: ${SERVER_PORT:8085}
   max-http-request-header-size: ${SERVER_MAX_HTTP_REQUEST_HEADER_SIZE:64KB}
@@ -61,6 +60,15 @@ vnpay:
   version: 2.1.0
   command: pay
   order-type: other
+
+sepay:
+  account-number: ${SEPAY_ACCOUNT_NUMBER:0333898867}
+  bank-code: ${SEPAY_BANK_CODE:MBBank} # Mã ngân hàng (MBBank, Vietcombank, ACB, VPBank, TPBank...)
+  account-name: ${SEPAY_ACCOUNT_NAME:NGUYEN VAN A}
+  api-key: ${SEPAY_API_KEY:YOUR_SEPAY_API_KEY} # Lấy từ my.sepay.vn (Cấu hình Webhook Authentication)
+  qr-template: ${SEPAY_QR_TEMPLATE:compact2} # Giao diện QR: compact, compact2, qr_only
+  content-prefix: ${SEPAY_CONTENT_PREFIX:PZ} # Tiền tố cú pháp chuyển khoản
+  qr-base-url: https://qr.sepay.vn/img
 
 app:
   kafka:

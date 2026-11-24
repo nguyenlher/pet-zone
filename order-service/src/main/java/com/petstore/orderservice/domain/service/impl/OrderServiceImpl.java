@@ -18,8 +18,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import com.petstore.orderservice.api.dto.PetDTO;
-import com.petstore.orderservice.api.dto.ProductDTO;
+import com.petstore.orderservice.domain.client.PetServiceClient.CatalogItem;
 import com.petstore.orderservice.domain.model.Order;
 import com.petstore.orderservice.domain.model.OrderItem;
 import com.petstore.orderservice.domain.model.OrderShippingDetail;
@@ -27,12 +26,11 @@ import com.petstore.orderservice.domain.model.enums.ItemType;
 import com.petstore.orderservice.domain.model.enums.OrderStatus;
 import com.petstore.orderservice.domain.publisher.OrderPublisher;
 import com.petstore.orderservice.domain.repository.OrderRepository;
+import com.petstore.orderservice.domain.repository.ProcessedEventRepository;
 import com.petstore.orderservice.domain.service.OrderPersistenceService;
 import com.petstore.orderservice.domain.service.OrderService;
-import com.petstore.orderservice.exception.OrderNotFoundException;
-import com.petstore.orderservice.infra.client.PetServiceClient;
-import com.petstore.orderservice.infra.entity.ProcessedEventEntity;
-import com.petstore.orderservice.infra.repository.jpa.JpaProcessedEventRepository;
+import com.petstore.orderservice.domain.client.PetServiceClient;
+import com.petstore.orderservice.domain.exception.OrderNotFoundException;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -55,7 +53,7 @@ public class OrderServiceImpl implements OrderService {
     private final OrderPublisher orderPublisher;
     private final OrderDelayQueueService orderDelayQueueService;
     private final RedissonClient redissonClient;
-    private final JpaProcessedEventRepository processedEventRepository;
+    private final ProcessedEventRepository processedEventRepository;
 
     @Value("${spring.kafka.consumer.group-id:order-service-group}")
     private String paymentConsumerName;
@@ -94,11 +92,11 @@ public class OrderServiceImpl implements OrderService {
                 .collect(Collectors.toSet());
 
         // 3. Fetch data from pet-service (controlled sequential execution, no ForkJoinPool parallelStream)
-        Map<UUID, PetDTO> petDTOMap = fetchPetsData(petIds);
-        Map<UUID, ProductDTO> productDTOMap = fetchProductsData(productIds);
+        Map<UUID, CatalogItem> petMap = fetchPetsData(petIds);
+        Map<UUID, CatalogItem> productMap = fetchProductsData(productIds);
 
         // 4. Enrich and validate items with pricing and metadata BEFORE reserving stock
-        List<OrderItem> enrichedItems = enrichOrderItems(items, petDTOMap, productDTOMap);
+        List<OrderItem> enrichedItems = enrichOrderItems(items, petMap, productMap);
 
         // 5. RESERVE STOCK & PET (Non-transactional, with pre-generated orderId as Idempotency Key)
         UUID orderId = UUID.randomUUID();
@@ -181,70 +179,70 @@ public class OrderServiceImpl implements OrderService {
         }
     }
     
-    private Map<UUID, PetDTO> fetchPetsData(Set<UUID> petIds) {
-        Map<UUID, PetDTO> petDTOMap = new HashMap<>();
+    private Map<UUID, CatalogItem> fetchPetsData(Set<UUID> petIds) {
+        Map<UUID, CatalogItem> petMap = new HashMap<>();
         for (UUID petId : petIds) {
             if (petId == null) continue;
             try {
-                PetDTO pet = petServiceClient.getPetById(petId);
+                CatalogItem pet = petServiceClient.getPetById(petId);
                 if (pet != null) {
-                    petDTOMap.put(petId, pet);
+                    petMap.put(petId, pet);
                 }
             } catch (Exception e) {
                 log.error("Failed to fetch pet: {}", petId, e);
             }
         }
-        return petDTOMap;
+        return petMap;
     }
     
-    private Map<UUID, ProductDTO> fetchProductsData(Set<UUID> productIds) {
-        Map<UUID, ProductDTO> productDTOMap = new HashMap<>();
+    private Map<UUID, CatalogItem> fetchProductsData(Set<UUID> productIds) {
+        Map<UUID, CatalogItem> productMap = new HashMap<>();
         for (UUID productId : productIds) {
             if (productId == null) continue;
             try {
-                ProductDTO product = petServiceClient.getProductById(productId);
+                CatalogItem product = petServiceClient.getProductById(productId);
                 if (product != null) {
-                    productDTOMap.put(productId, product);
+                    productMap.put(productId, product);
                 }
             } catch (Exception e) {
                 log.error("Failed to fetch product: {}", productId, e);
             }
         }
-        return productDTOMap;
+        return productMap;
     }
     
     private List<OrderItem> enrichOrderItems(
             List<OrderItem> items,
-            Map<UUID, PetDTO> petDTOMap,
-            Map<UUID, ProductDTO> productDTOMap) {
+            Map<UUID, CatalogItem> petMap,
+            Map<UUID, CatalogItem> productMap) {
         
         return items.stream()
                 .map(item -> {
                     if (item.getItemType() == ItemType.PET) {
-                        PetDTO pet = petDTOMap.get(item.getItemId());
+                        CatalogItem pet = petMap.get(item.getItemId());
                         if (pet == null) {
                             throw new IllegalArgumentException("Pet not found or unavailable: " + item.getItemId());
                         }
                         return OrderItem.builder()
                                 .itemType(ItemType.PET)
-                                .itemId(pet.getId())
-                                .itemName(pet.getName())
-                                .unitPrice(pet.getPrice())
+                                .itemId(pet.id())
+                                .itemName(pet.name())
+                                .unitPrice(pet.price())
                                 .quantity(item.getQuantity())
-                                .subtotalAmount(pet.getPrice() * item.getQuantity())
+                                .subtotalAmount(pet.price() * item.getQuantity())
                                 .build();
                     } else {
-                        ProductDTO product = productDTOMap.get(item.getItemId());
+                        CatalogItem product = productMap.get(item.getItemId());
                         if (product == null) {
                             throw new IllegalArgumentException("Product not found or unavailable: " + item.getItemId());
                         }
                         return OrderItem.builder()
                                 .itemType(ItemType.PRODUCT)
-                                .itemId(product.getId())
-                                .itemName(product.getName())
-                                .unitPrice(product.getPrice())
+                                .itemId(product.id())
+                                .itemName(product.name())
+                                .unitPrice(product.price())
                                 .quantity(item.getQuantity())
-                                .subtotalAmount(product.getPrice() * item.getQuantity())
+                                .subtotalAmount(product.price() * item.getQuantity())
                                 .build();
                     }
                 })
@@ -353,14 +351,7 @@ public class OrderServiceImpl implements OrderService {
                     order.setUpdatedAt(LocalDateTime.now());
                     orderRepository.save(order);
 
-                    ProcessedEventEntity processedEvent = ProcessedEventEntity.builder()
-                            .eventId(resolvedEventId)
-                            .consumerName(paymentConsumerName)
-                            .eventType(paymentSucceededTopic)
-                            .aggregateId(orderId.toString())
-                            .processedAt(Instant.now())
-                            .build();
-                    processedEventRepository.save(processedEvent);
+                    processedEventRepository.saveProcessedEvent(resolvedEventId, paymentConsumerName, paymentSucceededTopic, orderId.toString());
                     return;
                 }
                 order.setStatus(newStatus);
@@ -369,14 +360,7 @@ public class OrderServiceImpl implements OrderService {
                 orderDelayQueueService.cancelPaymentTimeout(orderId);
                 log.info("Updated order {} status to {}", orderId, newStatus);
 
-                ProcessedEventEntity processedEvent = ProcessedEventEntity.builder()
-                        .eventId(resolvedEventId)
-                        .consumerName(paymentConsumerName)
-                        .eventType(paymentSucceededTopic)
-                        .aggregateId(orderId.toString())
-                        .processedAt(Instant.now())
-                        .build();
-                processedEventRepository.save(processedEvent);
+                processedEventRepository.saveProcessedEvent(resolvedEventId, paymentConsumerName, paymentSucceededTopic, orderId.toString());
 
                 if (newStatus == OrderStatus.CONFIRM) {
                     try {
@@ -429,14 +413,7 @@ public class OrderServiceImpl implements OrderService {
                 orderRepository.save(order);
                 orderDelayQueueService.cancelPaymentTimeout(orderId);
 
-                ProcessedEventEntity processedEvent = ProcessedEventEntity.builder()
-                        .eventId(resolvedEventId)
-                        .consumerName(paymentConsumerName)
-                        .eventType(paymentFailedTopic)
-                        .aggregateId(orderId.toString())
-                        .processedAt(Instant.now())
-                        .build();
-                processedEventRepository.save(processedEvent);
+                processedEventRepository.saveProcessedEvent(resolvedEventId, paymentConsumerName, paymentFailedTopic, orderId.toString());
                 
                 // Publish order cancelled event for other services (e.g., inventory service)
                 try {

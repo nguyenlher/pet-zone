@@ -1,5 +1,7 @@
 package com.petstore.petservice.api.consumer;
 
+import java.util.List;
+
 import org.springframework.kafka.annotation.KafkaListener;
 import org.springframework.kafka.support.Acknowledgment;
 import org.springframework.messaging.handler.annotation.Payload;
@@ -29,9 +31,19 @@ public class OrderEventConsumer {
         try {
             OrderCancelledMessage message = objectMapper.readValue(payload, OrderCancelledMessage.class);
             log.info("Received order cancelled event - orderId: {}, eventId: {}", message.getOrderId(), message.getEventId());
-            
-            orderEventProcessingService.processOrderCancelled(message);
-            
+
+            List<OrderEventProcessingService.OrderItemCommand> items = message.getItems() == null ? List.of() :
+                    message.getItems().stream()
+                            .map(item -> new OrderEventProcessingService.OrderItemCommand(
+                                    item.getItemType(),
+                                    item.getItemId(),
+                                    item.getQuantity()))
+                            .toList();
+
+            orderEventProcessingService.processOrderCancelled(
+                    new OrderEventProcessingService.OrderCancelledCommand(message.getOrderId(), message.getEventId(), items)
+            );
+
             acknowledgment.acknowledge();
             log.info("Successfully processed order cancelled event - orderId: {}", message.getOrderId());
             
@@ -50,7 +62,17 @@ public class OrderEventConsumer {
             OrderConfirmedMessage message = objectMapper.readValue(payload, OrderConfirmedMessage.class);
             log.info("Received order confirmed event - orderId: {}, eventId: {}", message.getOrderId(), message.getEventId());
 
-            orderEventProcessingService.processOrderConfirmed(message);
+            List<OrderEventProcessingService.OrderItemCommand> items = message.getItems() == null ? List.of() :
+                    message.getItems().stream()
+                            .map(item -> new OrderEventProcessingService.OrderItemCommand(
+                                    item.getItemType(),
+                                    item.getItemId(),
+                                    item.getQuantity()))
+                            .toList();
+
+            orderEventProcessingService.processOrderConfirmed(
+                    new OrderEventProcessingService.OrderConfirmedCommand(message.getOrderId(), message.getEventId(), items)
+            );
 
             acknowledgment.acknowledge();
             log.info("Successfully processed order confirmed event - orderId: {}", message.getOrderId());
@@ -61,5 +83,3 @@ public class OrderEventConsumer {
         }
     }
 }
-
-

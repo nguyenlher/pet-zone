@@ -40,7 +40,7 @@ import com.petstore.petservice.domain.model.Pet;
 import com.petstore.petservice.domain.model.enums.PetStatus;
 import com.petstore.petservice.domain.repository.PetRepository;
 import com.petstore.petservice.domain.service.impl.PetReservationServiceImpl;
-import com.petstore.petservice.exception.PetNotAvailableException;
+import com.petstore.petservice.domain.exception.PetNotAvailableException;
 
 @ExtendWith(MockitoExtension.class)
 class PetReservationConcurrencyTest {

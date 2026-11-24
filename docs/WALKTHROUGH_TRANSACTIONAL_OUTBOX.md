@@ -113,7 +113,7 @@ Khi nhận callback từ VNPay hoặc Sepay, `payment-service` cập nhật tr�
 3. **Exponential Backoff & Admin Replay API**:
    - Khi gửi lỗi, `retry_count` tăng dần và thời gian chờ tăng theo hàm mũ: $\min(2^{\text{retry}} \times 2s, 300s)$.
    - Sau 5 lần thất bại, event chuyển sang `FAILED`.
-   - Cung cấp API quản trị [`AdminPaymentOutboxController.java`](file:///home/nguyen/Documents/pet-3d-store/payment-service/src/main/java/com/petstore/paymentservice/api/controller/priv/AdminPaymentOutboxController.java): `POST /api/admin/outbox/events/{id}/replay` yêu cầu quyền `ROLE_ADMIN` và tự động ghi `[AUDIT]` log.
+   - Cung cấp API quản trị [`AdminPaymentOutboxPrivateApi.java`](file:///home/nguyen/Documents/Code/pet-zone/payment-service/src/main/java/com/petstore/paymentservice/api/rest/priv/AdminPaymentOutboxPrivateApi.java): `POST /api/admin/outbox/events/{id}/replay` yêu cầu quyền `ROLE_ADMIN` và tự động ghi `[AUDIT]` log.
 
 #### 3. Trade-offs:
 - **Ưu điểm**: Loại bỏ hoàn toàn sự phụ thuộc vào Redis Lock (không sợ mất lock khi Redis failover hay GC pause). Độ trễ ~1 giây hoàn toàn đáp ứng tốt luồng thanh toán.
@@ -229,8 +229,8 @@ Dưới đây là danh mục toàn bộ các file cốt lõi đã được xây 
 | **payment-service** | Liquibase | [`003_create_outbox_events.sql`](file:///home/nguyen/Documents/pet-3d-store/payment-service/src/main/resources/db/changelog/changes/003_create_outbox_events.sql) | Tạo bảng `outbox_events` & partial index |
 | | Entity & Repo | [`OutboxEventEntity.java`](file:///home/nguyen/Documents/pet-3d-store/payment-service/src/main/java/com/petstore/paymentservice/infra/entity/OutboxEventEntity.java), [`JpaOutboxEventRepository.java`](file:///home/nguyen/Documents/pet-3d-store/payment-service/src/main/java/com/petstore/paymentservice/infra/repository/jpa/JpaOutboxEventRepository.java) | Query `SKIP LOCKED` và batch purge |
 | | Poller Worker | [`PaymentOutboxPoller.java`](file:///home/nguyen/Documents/pet-3d-store/payment-service/src/main/java/com/petstore/paymentservice/infra/publisher/PaymentOutboxPoller.java) | Polling 1s, đồng bộ Kafka, fail-fast |
-| | Admin API | [`AdminPaymentOutboxController.java`](file:///home/nguyen/Documents/pet-3d-store/payment-service/src/main/java/com/petstore/paymentservice/api/controller/priv/AdminPaymentOutboxController.java) | Replay event `FAILED` có audit log |
-| | Status API | [`PrivatePaymentController.java`](file:///home/nguyen/Documents/pet-3d-store/payment-service/src/main/java/com/petstore/paymentservice/api/controller/priv/PrivatePaymentController.java) | Cho `order-service` kiểm tra chéo trạng thái |
+| | Admin API | [`AdminPaymentOutboxPrivateApi.java`](file:///home/nguyen/Documents/Code/pet-zone/payment-service/src/main/java/com/petstore/paymentservice/api/rest/priv/AdminPaymentOutboxPrivateApi.java) | Replay event `FAILED` có audit log |
+| | Status API | [`PaymentPrivateApi.java`](file:///home/nguyen/Documents/Code/pet-zone/payment-service/src/main/java/com/petstore/paymentservice/api/rest/priv/PaymentPrivateApi.java) | Cho `order-service` kiểm tra chéo trạng thái |
 | **order-service** | Liquibase | [`004_create_processed_events.sql`](file:///home/nguyen/Documents/pet-3d-store/order-service/src/main/resources/db/changelog/changes/004_create_processed_events.sql), [`005_create_outbox_events.sql`](file:///home/nguyen/Documents/pet-3d-store/order-service/src/main/resources/db/changelog/changes/005_create_outbox_events.sql) | Bảng chống trùng và bảng outbox |
 | | Persistence | [`OrderPersistenceService.java`](file:///home/nguyen/Documents/pet-3d-store/order-service/src/main/java/com/petstore/orderservice/domain/service/OrderPersistenceService.java) | Lưu đơn + ghi Outbox trong cùng transaction |
 | | Poller Worker | [`OrderOutboxPoller.java`](file:///home/nguyen/Documents/pet-3d-store/order-service/src/main/java/com/petstore/orderservice/infra/publisher/OrderOutboxPoller.java) | Polling bảo toàn thứ tự per-aggregate |

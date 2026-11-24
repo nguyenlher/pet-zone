@@ -14,17 +14,16 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.test.util.ReflectionTestUtils;
 
-import com.petstore.petservice.api.consumer.message.OrderCancelledMessage;
-import com.petstore.petservice.api.consumer.message.OrderConfirmedMessage;
-import com.petstore.petservice.api.consumer.message.OrderItemMessage;
+import com.petstore.petservice.domain.repository.ProcessedEventRepository;
+import com.petstore.petservice.domain.repository.ReservationRepository;
+import com.petstore.petservice.domain.service.OrderEventProcessingService.OrderCancelledCommand;
+import com.petstore.petservice.domain.service.OrderEventProcessingService.OrderConfirmedCommand;
+import com.petstore.petservice.domain.service.OrderEventProcessingService.OrderItemCommand;
 import com.petstore.petservice.domain.service.PetReservationService;
 import com.petstore.petservice.domain.service.StockReservationService;
 import com.petstore.petservice.domain.service.impl.OrderEventProcessingServiceImpl;
-import com.petstore.petservice.infra.entity.ProcessedEventEntity;
-import com.petstore.petservice.infra.repository.jpa.JpaProcessedEventRepository;
-
-import org.springframework.test.util.ReflectionTestUtils;
 
 @ExtendWith(MockitoExtension.class)
 class OrderEventProcessingServiceImplTest {
@@ -36,16 +35,15 @@ class OrderEventProcessingServiceImplTest {
     private PetReservationService petReservationService;
 
     @Mock
-    private JpaProcessedEventRepository processedEventRepository;
+    private ProcessedEventRepository processedEventRepository;
 
     @Mock
-    private com.petstore.petservice.infra.repository.jpa.JpaReservationRepository reservationRepository;
+    private ReservationRepository reservationRepository;
 
     private OrderEventProcessingServiceImpl processingService;
 
     @BeforeEach
     void setUp() {
-
         processingService = new OrderEventProcessingServiceImpl(
                 stockReservationService,
                 petReservationService,
@@ -57,7 +55,6 @@ class OrderEventProcessingServiceImplTest {
         ReflectionTestUtils.setField(processingService, "orderConfirmedTopic", "order.confirmed");
     }
 
-
     @Test
     @DisplayName("Should process order cancelled and record processed event when event is new")
     void processOrderCancelled_newEvent_restoresAndRecords() {
@@ -66,22 +63,22 @@ class OrderEventProcessingServiceImplTest {
         UUID productId = UUID.randomUUID();
         UUID petId = UUID.randomUUID();
 
-        OrderCancelledMessage message = OrderCancelledMessage.builder()
-                .eventId(eventId)
-                .orderId(orderId)
-                .items(List.of(
-                        OrderItemMessage.builder().itemType("PRODUCT").itemId(productId).quantity(2).build(),
-                        OrderItemMessage.builder().itemType("PET").itemId(petId).quantity(1).build()
-                ))
-                .build();
+        OrderCancelledCommand command = new OrderCancelledCommand(
+                orderId,
+                eventId,
+                List.of(
+                        new OrderItemCommand("PRODUCT", productId, 2),
+                        new OrderItemCommand("PET", petId, 1)
+                )
+        );
 
         when(processedEventRepository.existsByEventIdAndConsumerName(eq(eventId), any())).thenReturn(false);
 
-        processingService.processOrderCancelled(message);
+        processingService.processOrderCancelled(command);
 
         verify(stockReservationService).restoreStock(productId, 2);
         verify(petReservationService).restorePet(petId);
-        verify(processedEventRepository).save(any(ProcessedEventEntity.class));
+        verify(processedEventRepository).saveProcessedEvent(eq(eventId), eq("pet-service-group"), eq("order.cancelled"), eq(orderId.toString()));
     }
 
     @Test
@@ -91,21 +88,21 @@ class OrderEventProcessingServiceImplTest {
         UUID orderId = UUID.randomUUID();
         UUID productId = UUID.randomUUID();
 
-        OrderCancelledMessage message = OrderCancelledMessage.builder()
-                .eventId(eventId)
-                .orderId(orderId)
-                .items(List.of(
-                        OrderItemMessage.builder().itemType("PRODUCT").itemId(productId).quantity(2).build()
-                ))
-                .build();
+        OrderCancelledCommand command = new OrderCancelledCommand(
+                orderId,
+                eventId,
+                List.of(
+                        new OrderItemCommand("PRODUCT", productId, 2)
+                )
+        );
 
         when(processedEventRepository.existsByEventIdAndConsumerName(eq(eventId), any())).thenReturn(true);
 
-        processingService.processOrderCancelled(message);
+        processingService.processOrderCancelled(command);
 
         verify(stockReservationService, never()).restoreStock(any(), any());
         verify(petReservationService, never()).restorePet(any());
-        verify(processedEventRepository, never()).save(any());
+        verify(processedEventRepository, never()).saveProcessedEvent(any(), any(), any(), any());
     }
 
     @Test
@@ -115,19 +112,19 @@ class OrderEventProcessingServiceImplTest {
         UUID orderId = UUID.randomUUID();
         UUID petId = UUID.randomUUID();
 
-        OrderConfirmedMessage message = OrderConfirmedMessage.builder()
-                .eventId(eventId)
-                .orderId(orderId)
-                .items(List.of(
-                        OrderItemMessage.builder().itemType("PET").itemId(petId).quantity(1).build()
-                ))
-                .build();
+        OrderConfirmedCommand command = new OrderConfirmedCommand(
+                orderId,
+                eventId,
+                List.of(
+                        new OrderItemCommand("PET", petId, 1)
+                )
+        );
 
         when(processedEventRepository.existsByEventIdAndConsumerName(eq(eventId), any())).thenReturn(false);
 
-        processingService.processOrderConfirmed(message);
+        processingService.processOrderConfirmed(command);
 
         verify(petReservationService).confirmPetSold(petId);
-        verify(processedEventRepository).save(any(ProcessedEventEntity.class));
+        verify(processedEventRepository).saveProcessedEvent(eq(eventId), eq("pet-service-group"), eq("order.confirmed"), eq(orderId.toString()));
     }
 }

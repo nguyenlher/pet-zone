@@ -16,7 +16,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.petstore.paymentservice.domain.model.enums.OutboxStatus;
-import com.petstore.paymentservice.domain.service.impl.PaymentOutboxServiceImpl;
+import com.petstore.paymentservice.infra.outbox.impl.PaymentOutboxServiceImpl;
 import com.petstore.paymentservice.infra.entity.OutboxEventEntity;
 import com.petstore.paymentservice.infra.publisher.message.payment.PaymentSucceededMessage;
 import com.petstore.paymentservice.infra.repository.jpa.JpaOutboxEventRepository;

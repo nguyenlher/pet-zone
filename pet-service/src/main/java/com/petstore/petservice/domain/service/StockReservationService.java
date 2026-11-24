@@ -11,8 +11,8 @@ public interface StockReservationService {
      * Reserve stock for a product using distributed lock
      * @param productId the product ID
      * @param quantity the quantity to reserve
-     * @throws com.petstore.petservice.exception.InsufficientStockException if stock is not enough
-     * @throws com.petstore.petservice.exception.LockAcquisitionException if cannot acquire lock
+     * @throws com.petstore.petservice.domain.exception.InsufficientStockException if stock is not enough
+     * @throws com.petstore.petservice.domain.exception.LockAcquisitionException if cannot acquire lock
      */
     void reserveStock(UUID productId, Integer quantity);
     

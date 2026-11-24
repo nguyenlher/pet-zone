@@ -1,22 +1,27 @@
 package com.petstore.paymentservice.domain.service.impl;
 
-import java.util.EnumMap;
-import java.util.List;
+import java.math.BigDecimal;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
-import com.petstore.paymentservice.api.dto.response.PaymentStatusResponse;
-import com.petstore.paymentservice.infra.repository.jpa.JpaPaymentRepository;
 
 import org.springframework.stereotype.Service;
 
-import com.petstore.paymentservice.api.dto.request.CreatePaymentRequest;
-import com.petstore.paymentservice.api.dto.response.PaymentCallbackResponse;
-import com.petstore.paymentservice.api.dto.response.PaymentResponse;
+import com.petstore.paymentservice.domain.client.OrderClient;
+import com.petstore.paymentservice.domain.client.OrderClient.OrderInfo;
+import com.petstore.paymentservice.domain.gateway.PaymentGateway;
+import com.petstore.paymentservice.domain.gateway.PaymentGatewayRegistry;
+import com.petstore.paymentservice.domain.model.Payment;
+import com.petstore.paymentservice.domain.model.command.PaymentInitCommand;
+import com.petstore.paymentservice.domain.model.command.PaymentInitResult;
+import com.petstore.paymentservice.domain.model.command.PaymentReturnCommand;
+import com.petstore.paymentservice.domain.model.command.PaymentReturnResult;
 import com.petstore.paymentservice.domain.model.enums.PaymentMethod;
+import com.petstore.paymentservice.domain.model.enums.PaymentStatus;
+import com.petstore.paymentservice.domain.repository.PaymentRepository;
+import com.petstore.paymentservice.domain.service.PaymentRoutingService;
 import com.petstore.paymentservice.domain.service.PaymentService;
-import com.petstore.paymentservice.domain.service.strategy.PaymentStrategy;
 
-import jakarta.annotation.PostConstruct;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
@@ -25,53 +30,68 @@ import lombok.extern.slf4j.Slf4j;
 @Slf4j
 public class PaymentServiceImpl implements PaymentService {
 
-    private final List<PaymentStrategy> strategies;
-    private final JpaPaymentRepository paymentRepository;
-    private final Map<PaymentMethod, PaymentStrategy> strategyMap = new EnumMap<>(PaymentMethod.class);
+    private final PaymentRoutingService routingService;
+    private final PaymentGatewayRegistry gatewayRegistry;
+    private final PaymentRepository paymentRepository;
+    private final OrderClient orderClient;
 
-    @PostConstruct
-    private void initStrategies() {
-        for (PaymentStrategy s : strategies) {
-            strategyMap.put(s.getPaymentMethod(), s);
-            log.info("Registered payment strategy: {}", s.getPaymentMethod());
-        }
+    @Override
+    public PaymentResult createPayment(UUID orderId, PaymentMethod method, String ipAddress) {
+        log.info("PaymentService.createPayment: orderId={}, method={}", orderId, method);
+        OrderInfo order = orderClient.getOrder(orderId);
+
+        PaymentInitCommand command = PaymentInitCommand.builder()
+                .orderId(orderId)
+                .userId(order.userId())
+                .gatewayCode(method.name().toLowerCase())
+                .amount(BigDecimal.valueOf(order.totalAmount()))
+                .currency("VND")
+                .clientIp(ipAddress)
+                .build();
+
+        PaymentInitResult initResult = routingService.initPayment(command);
+        return new PaymentResult(initResult.getPaymentId(), orderId, initResult.getPaymentUrl(),
+                initResult.getStatus());
     }
 
     @Override
-    public PaymentResponse createPayment(CreatePaymentRequest request, String ipAddress) {
-        PaymentMethod method = PaymentMethod.valueOf(request.getPaymentMethod().toUpperCase());
-        return getStrategy(method).createPayment(request, ipAddress);
+    public CallbackResult handleCallback(PaymentMethod method, Map<String, String> params) {
+        return handleReturnInternal(method, params);
     }
 
     @Override
-    public PaymentCallbackResponse handleCallback(String paymentMethodStr, Map<String, String> params) {
-        PaymentMethod method = PaymentMethod.valueOf(paymentMethodStr.toUpperCase());
-        return getStrategy(method).handleReturn(params);
+    public CallbackResult handleIpn(PaymentMethod method, Map<String, String> params) {
+        return handleReturnInternal(method, params);
     }
 
     @Override
-    public PaymentCallbackResponse handleIpn(String paymentMethodStr, Map<String, String> params) {
-        PaymentMethod method = PaymentMethod.valueOf(paymentMethodStr.toUpperCase());
-        return getStrategy(method).handleReturn(params);
-    }
-
-    @Override
-    public PaymentStatusResponse getPaymentStatusByOrderId(UUID orderId) {
+    public Optional<Payment> getPaymentByOrderId(UUID orderId) {
         log.info("Checking payment status for orderId: {}", orderId);
-        return paymentRepository.findByOrderId(orderId)
-                .map(p -> PaymentStatusResponse.builder()
-                        .orderId(p.getOrderId())
-                        .status(p.getStatus())
-                        .transactionId(p.getTransactionId())
-                        .build())
-                .orElse(null);
+        return paymentRepository.findByOrderId(orderId);
     }
 
-    private PaymentStrategy getStrategy(PaymentMethod method) {
-        PaymentStrategy strategy = strategyMap.get(method);
-        if (strategy == null) {
-            throw new IllegalArgumentException("No payment strategy found for method: " + method);
+    private CallbackResult handleReturnInternal(PaymentMethod method, Map<String, String> params) {
+        try {
+            PaymentGateway gateway = gatewayRegistry.getGateway(method.name().toLowerCase());
+            PaymentReturnResult result = gateway.handleReturn(PaymentReturnCommand.builder()
+                    .gatewayCode(method.name().toLowerCase())
+                    .queryParams(params)
+                    .build());
+
+            PaymentStatus status = result.isSignatureValid() && "00".equals(result.getResponseCode())
+                    ? PaymentStatus.SUCCESS
+                    : PaymentStatus.FAILED;
+
+            return new CallbackResult(
+                    result.getResponseCode(),
+                    result.getMessage(),
+                    result.getTransactionId(),
+                    status.name(),
+                    result.isSignatureValid(),
+                    result.getOrderId());
+        } catch (Exception e) {
+            log.error("Error handling return callback for method: {}", method, e);
+            return new CallbackResult("99", e.getMessage(), null, PaymentStatus.FAILED.name(), false, null);
         }
-        return strategy;
     }
 }

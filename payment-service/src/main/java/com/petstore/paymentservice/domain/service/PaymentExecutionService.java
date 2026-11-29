@@ -11,9 +11,9 @@ import org.springframework.transaction.annotation.Transactional;
 import com.petstore.paymentservice.domain.gateway.PaymentGatewayRegistry;
 import com.petstore.paymentservice.domain.gateway.RefundableGateway;
 import com.petstore.paymentservice.domain.model.Payment;
-import com.petstore.paymentservice.domain.model.command.NormalizedPaymentEvent;
-import com.petstore.paymentservice.domain.model.command.PaymentRefundCommand;
-import com.petstore.paymentservice.domain.model.command.PaymentRefundResult;
+import com.petstore.paymentservice.domain.gateway.model.NormalizedPaymentEvent;
+import com.petstore.paymentservice.domain.gateway.model.PaymentRefundCommand;
+import com.petstore.paymentservice.domain.gateway.model.PaymentRefundResult;
 import com.petstore.paymentservice.domain.model.enums.PaymentStatus;
 import com.petstore.paymentservice.domain.publisher.PaymentPublisher;
 import com.petstore.paymentservice.domain.repository.PaymentRepository;
@@ -60,27 +60,27 @@ public class PaymentExecutionService {
     @Transactional
     public boolean processWebhookEvent(NormalizedPaymentEvent event, String rawPayloadMasked) {
         log.info("Processing normalized payment event: gateway={}, eventId={}, txnId={}, amount={}, status={}",
-                event.getGatewayCode(), event.getEventId(), event.getTransactionId(), event.getAmount(), event.getStatus());
+                event.gatewayCode(), event.eventId(), event.transactionId(), event.amount(), event.status());
 
         // 1. Kiểm tra Inbox (webhook_events)
         Optional<WebhookEventEntity> existingInbox = webhookEventRepository
-                .findByGatewayCodeAndGatewayEventId(event.getGatewayCode(), event.getEventId());
+                .findByGatewayCodeAndGatewayEventId(event.gatewayCode(), event.eventId());
 
         if (existingInbox.isPresent() && "PROCESSED".equals(existingInbox.get().getProcessingStatus())) {
-            log.info("Webhook event [{}:{}] already processed. Idempotent skip.", event.getGatewayCode(), event.getEventId());
+            log.info("Webhook event [{}:{}] already processed. Idempotent skip.", event.gatewayCode(), event.eventId());
             return true;
         }
 
         // 2. Tìm payment theo transactionId
         Payment payment = null;
-        if (event.getTransactionId() != null) {
-            payment = paymentRepository.findByTransactionId(event.getTransactionId()).orElse(null);
+        if (event.transactionId() != null) {
+            payment = paymentRepository.findByTransactionId(event.transactionId()).orElse(null);
         }
 
         // Nếu không tìm thấy bằng transactionId, thử tìm qua payment_attempts
-        if (payment == null && event.getTransactionId() != null) {
+        if (payment == null && event.transactionId() != null) {
             Optional<PaymentAttemptEntity> attemptOpt = attemptRepository
-                    .findByGatewayCodeAndGatewayTransactionId(event.getGatewayCode(), event.getTransactionId());
+                    .findByGatewayCodeAndGatewayTransactionId(event.gatewayCode(), event.transactionId());
             if (attemptOpt.isPresent()) {
                 payment = paymentRepository.findById(attemptOpt.get().getPaymentId()).orElse(null);
             }
@@ -89,9 +89,9 @@ public class PaymentExecutionService {
         // Ghi Inbox record
         WebhookEventEntity inboxEntity = WebhookEventEntity.builder()
                 .paymentId(payment != null ? payment.getId() : null)
-                .gatewayCode(event.getGatewayCode())
-                .gatewayEventId(event.getEventId())
-                .eventType(event.getEventType())
+                .gatewayCode(event.gatewayCode())
+                .gatewayEventId(event.eventId())
+                .eventType(event.eventType())
                 .rawPayloadMasked(rawPayloadMasked != null ? rawPayloadMasked : "{}")
                 .processingStatus("PROCESSED")
                 .receivedAt(LocalDateTime.now())
@@ -99,9 +99,9 @@ public class PaymentExecutionService {
                 .build();
 
         if (payment == null) {
-            log.warn("Payment not found for transactionId: {}. Flagging for manual review.", event.getTransactionId());
+            log.warn("Payment not found for transactionId: {}. Flagging for manual review.", event.transactionId());
             inboxEntity.setProcessingStatus("MANUAL_RECONCILIATION_REQUIRED");
-            inboxEntity.setErrorMessage("Payment not found for transactionId=" + event.getTransactionId());
+            inboxEntity.setErrorMessage("Payment not found for transactionId=" + event.transactionId());
             webhookEventRepository.save(inboxEntity);
             return true;
         }
@@ -122,29 +122,29 @@ public class PaymentExecutionService {
         }
 
         // 4. Kiểm tra số tiền chuyển
-        if (event.getStatus() == PaymentStatus.SUCCESS) {
-            if (event.getAmount() != null && event.getAmount().compareTo(payment.getAmount()) < 0) {
+        if (event.status() == PaymentStatus.SUCCESS) {
+            if (event.amount() != null && event.amount().compareTo(payment.getAmount()) < 0) {
                 log.warn("Insufficient payment amount for payment {}. Expected: {}, Received: {}",
-                        payment.getId(), payment.getAmount(), event.getAmount());
-                payment.setAccumulatedPaidAmount(event.getAmount());
+                        payment.getId(), payment.getAmount(), event.amount());
+                payment.setAccumulatedPaidAmount(event.amount());
                 payment.setUpdatedAt(LocalDateTime.now());
                 paymentRepository.save(payment);
 
                 inboxEntity.setProcessingStatus("INSUFFICIENT_AMOUNT");
-                inboxEntity.setErrorMessage("Expected=" + payment.getAmount() + ", received=" + event.getAmount());
+                inboxEntity.setErrorMessage("Expected=" + payment.getAmount() + ", received=" + event.amount());
                 webhookEventRepository.save(inboxEntity);
                 return true;
             }
 
-            if (event.getAmount() != null && event.getAmount().compareTo(payment.getAmount()) > 0) {
-                payment.setOverpaidAmount(event.getAmount().subtract(payment.getAmount()));
+            if (event.amount() != null && event.amount().compareTo(payment.getAmount()) > 0) {
+                payment.setOverpaidAmount(event.amount().subtract(payment.getAmount()));
                 log.info("Payment {} overpaid by {}", payment.getId(), payment.getOverpaidAmount());
             }
 
             // State Machine check
             stateMachine.validateTransition(payment.getStatus(), PaymentStatus.SUCCESS);
             payment.setStatus(PaymentStatus.SUCCESS);
-            payment.setAccumulatedPaidAmount(event.getAmount());
+            payment.setAccumulatedPaidAmount(event.amount());
             payment.setUpdatedAt(LocalDateTime.now());
             Payment saved = paymentRepository.save(payment);
 
@@ -165,7 +165,7 @@ public class PaymentExecutionService {
             webhookEventRepository.save(inboxEntity);
 
             try {
-                paymentPublisher.publishPaymentFailed(saved, event.getRawMessage());
+                paymentPublisher.publishPaymentFailed(saved, event.rawMessage());
                 log.info("Published payment.failed event for order: {}", saved.getOrderId());
             } catch (Exception e) {
                 log.error("Failed to publish payment.failed outbox event", e);
@@ -197,13 +197,13 @@ public class PaymentExecutionService {
 
     public PaymentRefundResult executeRefund(PaymentRefundCommand command) {
         log.info("Executing refund for payment: {}, amount: {}, channel: {}",
-                command.getPaymentId(), command.getRefundAmount(), command.getRefundChannel());
+                command.paymentId(), command.refundAmount(), command.refundChannel());
 
         // Transaction 1: Kiểm tra & đặt chỗ (Non-blocking DB)
         Payment payment = prepareRefundReservation(command);
 
         // Xử lý hoàn tiền thủ công (MANUAL)
-        if ("MANUAL".equalsIgnoreCase(command.getRefundChannel())) {
+        if ("MANUAL".equalsIgnoreCase(command.refundChannel())) {
             return finalizeManualRefund(payment, command);
         }
 
@@ -217,7 +217,7 @@ public class PaymentExecutionService {
         }
 
         if (refundableOpt.isEmpty()) {
-            rollbackRefundReservation(payment, command.getIdempotencyKey(), "Gateway does not support automated refund");
+            rollbackRefundReservation(payment, command.idempotencyKey(), "Gateway does not support automated refund");
             return PaymentRefundResult.builder()
                     .success(false)
                     .refundStatus("FAILED")
@@ -230,7 +230,7 @@ public class PaymentExecutionService {
             gatewayResult = refundableOpt.get().refund(command);
         } catch (Exception e) {
             log.error("Error calling gateway refund API", e);
-            rollbackRefundReservation(payment, command.getIdempotencyKey(), e.getMessage());
+            rollbackRefundReservation(payment, command.idempotencyKey(), e.getMessage());
             return PaymentRefundResult.builder()
                     .success(false)
                     .refundStatus("FAILED")
@@ -244,33 +244,33 @@ public class PaymentExecutionService {
 
     @Transactional
     public Payment prepareRefundReservation(PaymentRefundCommand command) {
-        Optional<RefundEntity> existing = refundRepository.findByIdempotencyKey(command.getIdempotencyKey());
+        Optional<RefundEntity> existing = refundRepository.findByIdempotencyKey(command.idempotencyKey());
         if (existing.isPresent()) {
-            throw new IllegalStateException("Refund request with idempotencyKey already exists: " + command.getIdempotencyKey());
+            throw new IllegalStateException("Refund request with idempotencyKey already exists: " + command.idempotencyKey());
         }
 
-        Payment payment = paymentRepository.findById(command.getPaymentId())
-                .orElseThrow(() -> new IllegalArgumentException("Payment not found: " + command.getPaymentId()));
+        Payment payment = paymentRepository.findById(command.paymentId())
+                .orElseThrow(() -> new IllegalArgumentException("Payment not found: " + command.paymentId()));
 
         if (payment.getStatus() != PaymentStatus.SUCCESS && payment.getStatus() != PaymentStatus.PARTIALLY_REFUNDED) {
             throw new IllegalStateException("Payment status is not eligible for refund: " + payment.getStatus());
         }
 
-        BigDecimal newTotal = payment.getTotalRefundedAmount().add(command.getRefundAmount());
+        BigDecimal newTotal = payment.getTotalRefundedAmount().add(command.refundAmount());
         if (newTotal.compareTo(payment.getAmount()) > 0) {
             throw new IllegalArgumentException(String.format("Refund amount [%s] exceeds available refundable balance [%s]",
-                    command.getRefundAmount(), payment.getAmount().subtract(payment.getTotalRefundedAmount())));
+                    command.refundAmount(), payment.getAmount().subtract(payment.getTotalRefundedAmount())));
         }
 
         RefundEntity refundEntity = RefundEntity.builder()
                 .paymentId(payment.getId())
-                .idempotencyKey(command.getIdempotencyKey())
-                .refundAmount(command.getRefundAmount())
-                .currency(command.getCurrency() != null ? command.getCurrency() : "VND")
-                .refundChannel(command.getRefundChannel() != null ? command.getRefundChannel() : "GATEWAY_API")
+                .idempotencyKey(command.idempotencyKey())
+                .refundAmount(command.refundAmount())
+                .currency(command.currency() != null ? command.currency() : "VND")
+                .refundChannel(command.refundChannel() != null ? command.refundChannel() : "GATEWAY_API")
                 .status("PENDING")
-                .reason(command.getReason())
-                .requestedBy(command.getRequestedBy())
+                .reason(command.reason())
+                .requestedBy(command.requestedBy())
                 .createdAt(LocalDateTime.now())
                 .build();
         refundRepository.save(refundEntity);
@@ -282,15 +282,15 @@ public class PaymentExecutionService {
 
     @Transactional
     public PaymentRefundResult finalizeManualRefund(Payment payment, PaymentRefundCommand command) {
-        RefundEntity refund = refundRepository.findByIdempotencyKey(command.getIdempotencyKey())
+        RefundEntity refund = refundRepository.findByIdempotencyKey(command.idempotencyKey())
                 .orElseThrow(() -> new IllegalStateException("Refund entity not found"));
 
         refund.setStatus("COMPLETED");
-        refund.setGatewayRefundId(command.getBankReferenceNo() != null ? command.getBankReferenceNo() : "MANUAL-" + System.currentTimeMillis());
+        refund.setGatewayRefundId(command.bankReferenceNo() != null ? command.bankReferenceNo() : "MANUAL-" + System.currentTimeMillis());
         refund.setUpdatedAt(LocalDateTime.now());
         refundRepository.save(refund);
 
-        BigDecimal newTotal = payment.getTotalRefundedAmount().add(command.getRefundAmount());
+        BigDecimal newTotal = payment.getTotalRefundedAmount().add(command.refundAmount());
         payment.setTotalRefundedAmount(newTotal);
 
         PaymentStatus newStatus = newTotal.compareTo(payment.getAmount()) >= 0 ? PaymentStatus.REFUNDED : PaymentStatus.PARTIALLY_REFUNDED;
@@ -308,16 +308,16 @@ public class PaymentExecutionService {
 
     @Transactional
     public PaymentRefundResult finalizeGatewayRefund(Payment payment, PaymentRefundCommand command, PaymentRefundResult gatewayResult) {
-        RefundEntity refund = refundRepository.findByIdempotencyKey(command.getIdempotencyKey())
+        RefundEntity refund = refundRepository.findByIdempotencyKey(command.idempotencyKey())
                 .orElseThrow(() -> new IllegalStateException("Refund entity not found"));
 
-        if (gatewayResult.isSuccess()) {
+        if (gatewayResult.success()) {
             refund.setStatus("COMPLETED");
-            refund.setGatewayRefundId(gatewayResult.getGatewayRefundId());
+            refund.setGatewayRefundId(gatewayResult.gatewayRefundId());
             refund.setUpdatedAt(LocalDateTime.now());
             refundRepository.save(refund);
 
-            BigDecimal newTotal = payment.getTotalRefundedAmount().add(command.getRefundAmount());
+            BigDecimal newTotal = payment.getTotalRefundedAmount().add(command.refundAmount());
             payment.setTotalRefundedAmount(newTotal);
             PaymentStatus newStatus = newTotal.compareTo(payment.getAmount()) >= 0 ? PaymentStatus.REFUNDED : PaymentStatus.PARTIALLY_REFUNDED;
             payment.setStatus(newStatus);
@@ -327,7 +327,7 @@ public class PaymentExecutionService {
             return gatewayResult;
         } else {
             refund.setStatus("FAILED");
-            refund.setReason(gatewayResult.getMessage());
+            refund.setReason(gatewayResult.message());
             refund.setUpdatedAt(LocalDateTime.now());
             refundRepository.save(refund);
 

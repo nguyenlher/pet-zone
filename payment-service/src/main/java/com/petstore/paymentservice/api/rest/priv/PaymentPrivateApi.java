@@ -12,10 +12,12 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.petstore.paymentservice.api.dto.request.CreatePaymentRequest;
+import com.petstore.paymentservice.api.dto.request.RefundRequest;
 import com.petstore.paymentservice.api.dto.response.PaymentResponse;
 import com.petstore.paymentservice.api.dto.response.PaymentStatusResponse;
-import com.petstore.paymentservice.domain.model.command.PaymentRefundCommand;
-import com.petstore.paymentservice.domain.model.command.PaymentRefundResult;
+import com.petstore.paymentservice.api.dto.response.RefundResponse;
+import com.petstore.paymentservice.domain.gateway.model.PaymentRefundCommand;
+import com.petstore.paymentservice.domain.gateway.model.PaymentRefundResult;
 import com.petstore.paymentservice.domain.model.enums.PaymentMethod;
 import com.petstore.paymentservice.domain.service.PaymentExecutionService;
 import com.petstore.paymentservice.domain.service.PaymentService;
@@ -68,13 +70,27 @@ public class PaymentPrivateApi {
     }
 
     @PostMapping("/{id}/refund")
-    public ResponseEntity<PaymentRefundResult> executeRefund(
+    public ResponseEntity<RefundResponse> executeRefund(
             @PathVariable UUID id,
-            @RequestBody PaymentRefundCommand command) {
-        command.setPaymentId(id);
-        log.info("Private API: Executing refund for payment: {}, amount: {}", id, command.getRefundAmount());
+            @RequestBody RefundRequest request) {
+        PaymentRefundCommand command = PaymentRefundCommand.builder()
+                .paymentId(id)
+                .idempotencyKey(request.getIdempotencyKey())
+                .refundAmount(request.getRefundAmount())
+                .currency(request.getCurrency() != null ? request.getCurrency() : "VND")
+                .reason(request.getReason())
+                .refundChannel(request.getRefundChannel() != null ? request.getRefundChannel() : "GATEWAY_API")
+                .bankReferenceNo(request.getBankReferenceNo())
+                .requestedBy(request.getRequestedBy())
+                .build();
+        log.info("Private API: Executing refund for payment: {}, amount: {}", id, command.refundAmount());
         PaymentRefundResult result = executionService.executeRefund(command);
-        return ResponseEntity.ok(result);
+        return ResponseEntity.ok(RefundResponse.builder()
+                .success(result.success())
+                .refundStatus(result.refundStatus())
+                .gatewayRefundId(result.gatewayRefundId())
+                .message(result.message())
+                .build());
     }
 
     private PaymentResponse toPaymentResponse(PaymentResult result) {

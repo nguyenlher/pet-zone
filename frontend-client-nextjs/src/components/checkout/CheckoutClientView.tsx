@@ -5,7 +5,7 @@ import Link from 'next/link';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 import { useCart } from '@/context/CartContext';
-import { createOrder } from '@/services/orderService';
+import { createOrder, getOrderById } from '@/services/orderService';
 import { ShippingDetail, CreateOrderPayload } from '@/types';
 import {
   ShoppingBag,
@@ -13,6 +13,7 @@ import {
   AlertCircle,
   Banknote,
   CreditCard,
+  QrCode,
   ArrowRight,
   User,
   Phone,
@@ -97,6 +98,32 @@ export default function CheckoutClientView({ initialUser, accessToken }: Checkou
     totalAmount: number;
     phone: string;
   } | null>(null);
+  const [sepayModalData, setSepayModalData] = useState<{
+    orderId: string;
+    paymentUrl: string;
+    totalAmount: number;
+    transferContent: string;
+  } | null>(null);
+
+  // Poll order status while SePay VietQR modal is open
+  useEffect(() => {
+    if (!sepayModalData) return;
+
+    const timer = setInterval(async () => {
+      try {
+        const latest = await getOrderById(sepayModalData.orderId, accessToken || undefined);
+        if (latest.orderStatus && latest.orderStatus !== 'PENDING_PAYMENT') {
+          clearInterval(timer);
+          clearCart();
+          router.push(`/order/${sepayModalData.orderId}`);
+        }
+      } catch {
+        // Ignore transient polling errors
+      }
+    }, 3000);
+
+    return () => clearInterval(timer);
+  }, [sepayModalData, accessToken, router]);
 
   // Check for backup cart on mount
   useEffect(() => {
@@ -220,6 +247,15 @@ export default function CheckoutClientView({ initialUser, accessToken }: Checkou
           paymentUrl: order.paymentUrl,
           totalAmount: order.totalAmount,
           phone: formData.phone.trim(),
+        });
+      } else if (formData.paymentMethod === 'SEPAY' && order.paymentUrl) {
+        setIsSubmitting(false);
+        const transferContent = `PZ${order.orderId.replace(/-/g, '').slice(0, 8).toUpperCase()}`;
+        setSepayModalData({
+          orderId: order.orderId,
+          paymentUrl: order.paymentUrl,
+          totalAmount: order.totalAmount,
+          transferContent,
         });
       } else {
         clearCart();
@@ -557,6 +593,37 @@ export default function CheckoutClientView({ initialUser, accessToken }: Checkou
                     <CreditCard className="w-4 h-4" />
                   </div>
                 </label>
+
+                {/* SePay VietQR Option */}
+                <label
+                  className={`flex items-start gap-4 p-4 rounded-none border cursor-pointer transition-colors ${
+                    formData.paymentMethod === 'SEPAY'
+                      ? 'border-black bg-neutral-50'
+                      : 'border-neutral-200 hover:border-neutral-400 bg-white'
+                  }`}
+                >
+                  <div className="mt-0.5">
+                    <input
+                      type="radio"
+                      name="paymentMethod"
+                      value="SEPAY"
+                      checked={formData.paymentMethod === 'SEPAY'}
+                      onChange={() => setFormData({ ...formData, paymentMethod: 'SEPAY' })}
+                      className="w-4 h-4 text-black focus:ring-black cursor-pointer"
+                    />
+                  </div>
+                  <div className="flex-1">
+                    <span className="font-bold text-black text-xs uppercase tracking-wider block">
+                      Chuyển khoản VietQR (SePay)
+                    </span>
+                    <p className="text-xs text-neutral-500 mt-1 leading-relaxed">
+                      Quét mã QR ngân hàng, tự động đối soát và xác nhận đơn hàng tức thì 24/7.
+                    </p>
+                  </div>
+                  <div className="w-8 h-8 rounded-none border border-neutral-200 bg-white flex items-center justify-center text-black shrink-0">
+                    <QrCode className="w-4 h-4" />
+                  </div>
+                </label>
               </div>
             </div>
           </div>
@@ -680,7 +747,9 @@ export default function CheckoutClientView({ initialUser, accessToken }: Checkou
                     <span>
                       {formData.paymentMethod === 'VNPAY'
                         ? 'Tiến hành thanh toán VNPay'
-                        : 'Hoàn tất đặt hàng (COD)'}
+                        : formData.paymentMethod === 'SEPAY'
+                          ? 'Thanh toán qua VietQR (SePay)'
+                          : 'Hoàn tất đặt hàng (COD)'}
                     </span>
                     <ArrowRight className="w-3.5 h-3.5 text-white" />
                   </>
@@ -771,6 +840,56 @@ export default function CheckoutClientView({ initialUser, accessToken }: Checkou
                 className="w-full py-2 text-neutral-400 hover:text-black font-bold text-xs uppercase tracking-wider transition-colors cursor-pointer"
               >
                 Đóng và giữ lại giỏ hàng
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+      {/* SePay VietQR Modal */}
+      {sepayModalData && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-200">
+          <div className="bg-white rounded-none border border-neutral-200 shadow-2xl max-w-md w-full p-6 sm:p-8 space-y-4 text-center relative">
+            <div>
+              <span className="text-[10px] font-bold uppercase tracking-widest px-2.5 py-1 border border-neutral-200 bg-neutral-50 text-black inline-block mb-2">
+                Thanh toán VietQR — SePay
+              </span>
+              <h3 className="text-lg font-bold text-black uppercase tracking-wider">
+                Quét Mã QR Để Thanh Toán
+              </h3>
+              <p className="text-neutral-500 text-xs mt-1 leading-relaxed">
+                Mã đơn: <span className="font-mono font-bold text-black">#{sepayModalData.orderId.slice(0, 8)}</span> • Số tiền:{' '}
+                <span className="font-extrabold text-black font-mono">{sepayModalData.totalAmount.toLocaleString('vi-VN')} đ</span>
+              </p>
+            </div>
+
+            <div className="p-4 border border-neutral-200 bg-neutral-50 flex flex-col items-center justify-center">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={sepayModalData.paymentUrl}
+                alt="SePay VietQR"
+                className="w-60 h-60 object-contain bg-white border border-neutral-200 p-2"
+              />
+              <p className="text-[11px] text-neutral-600 mt-3 font-mono">
+                Nội dung CK: <strong className="text-black select-all">{sepayModalData.transferContent}</strong>
+              </p>
+            </div>
+
+            <div className="flex items-center justify-center gap-2 text-xs text-neutral-600 font-mono">
+              <div className="w-3.5 h-3.5 border-2 border-black border-t-transparent animate-spin rounded-full" />
+              <span>Đang chờ xác nhận giao dịch tự động...</span>
+            </div>
+
+            <div className="space-y-2 pt-1">
+              <button
+                type="button"
+                onClick={() => {
+                  clearCart();
+                  router.push(`/order/${sepayModalData.orderId}`);
+                }}
+                className="w-full py-3 px-6 bg-black hover:bg-neutral-800 text-white font-bold text-xs uppercase tracking-wider transition-colors flex items-center justify-center gap-2 rounded-none cursor-pointer"
+              >
+                <Package className="w-3.5 h-3.5" />
+                <span>Xem chi tiết đơn hàng</span>
               </button>
             </div>
           </div>

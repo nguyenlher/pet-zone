@@ -4,26 +4,27 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
-import java.util.Collections;
+import java.security.MessageDigest;
+import java.time.Instant;
+import java.util.HexFormat;
 import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+
+import javax.crypto.Mac;
+import javax.crypto.spec.SecretKeySpec;
 
 import org.springframework.stereotype.Component;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.petstore.paymentservice.api.dto.request.SePayWebhookRequest;
 import com.petstore.paymentservice.domain.gateway.PaymentGateway;
-import com.petstore.paymentservice.domain.gateway.QueryableGateway;
-import com.petstore.paymentservice.domain.model.command.NormalizedPaymentEvent;
-import com.petstore.paymentservice.domain.model.command.PaymentInitCommand;
-import com.petstore.paymentservice.domain.model.command.PaymentInitResult;
-import com.petstore.paymentservice.domain.model.command.PaymentQueryCommand;
-import com.petstore.paymentservice.domain.model.command.PaymentQueryResult;
-import com.petstore.paymentservice.domain.model.command.PaymentReturnCommand;
-import com.petstore.paymentservice.domain.model.command.PaymentReturnResult;
-import com.petstore.paymentservice.domain.model.command.PaymentWebhookCommand;
-import com.petstore.paymentservice.domain.model.command.WebhookAck;
+import com.petstore.paymentservice.domain.gateway.model.NormalizedPaymentEvent;
+import com.petstore.paymentservice.domain.gateway.model.PaymentInitCommand;
+import com.petstore.paymentservice.domain.gateway.model.PaymentInitResult;
+import com.petstore.paymentservice.domain.gateway.model.PaymentReturnResult;
+import com.petstore.paymentservice.domain.gateway.model.PaymentWebhookCommand;
+import com.petstore.paymentservice.domain.gateway.model.WebhookAck;
 import com.petstore.paymentservice.domain.model.enums.PaymentStatus;
 import com.petstore.paymentservice.utils.properties.SePayProperties;
 
@@ -33,7 +34,7 @@ import lombok.extern.slf4j.Slf4j;
 @Component
 @RequiredArgsConstructor
 @Slf4j
-public class SePayGateway implements PaymentGateway, QueryableGateway {
+public class SePayGateway implements PaymentGateway {
 
     public static final String GATEWAY_CODE = "sepay";
 
@@ -48,9 +49,9 @@ public class SePayGateway implements PaymentGateway, QueryableGateway {
     @Override
     public PaymentInitResult initPayment(PaymentInitCommand command) {
         String txnRef = sePayProperties.getContentPrefix() +
-                command.getOrderId().toString().replace("-", "").substring(0, 8).toUpperCase();
+                command.orderId().toString().replace("-", "").substring(0, 8).toUpperCase();
 
-        String qrUrl = buildQrUrl(command.getAmount(), txnRef);
+        String qrUrl = buildQrUrl(command.amount(), txnRef);
 
         return PaymentInitResult.builder()
                 .transactionId(txnRef)
@@ -62,15 +63,15 @@ public class SePayGateway implements PaymentGateway, QueryableGateway {
 
     @Override
     public NormalizedPaymentEvent parseAndVerifyWebhook(PaymentWebhookCommand command) {
-        // 1. Xác thực API Key
-        validateApiKey(command.getHeaders());
+        // 1. Xác thực Webhook bằng HMAC-SHA256
+        verifyWebhookAuth(command);
 
         // 2. Parse JSON
         SePayWebhookRequest request;
         try {
-            request = objectMapper.readValue(command.getRawPayload(), SePayWebhookRequest.class);
+            request = objectMapper.readValue(command.rawPayload(), SePayWebhookRequest.class);
         } catch (Exception e) {
-            log.error("Failed to parse SePay webhook payload: {}", command.getRawPayload(), e);
+            log.error("Failed to parse SePay webhook payload: {}", command.rawPayload(), e);
             throw new IllegalArgumentException("Invalid SePay payload format", e);
         }
 
@@ -122,7 +123,7 @@ public class SePayGateway implements PaymentGateway, QueryableGateway {
     }
 
     @Override
-    public PaymentReturnResult handleReturn(PaymentReturnCommand command) {
+    public PaymentReturnResult handleReturn(Map<String, String> queryParams) {
         return PaymentReturnResult.builder()
                 .signatureValid(true)
                 .responseCode("00")
@@ -130,35 +131,68 @@ public class SePayGateway implements PaymentGateway, QueryableGateway {
                 .build();
     }
 
-    @Override
-    public PaymentQueryResult queryTransaction(PaymentQueryCommand command) {
-        return PaymentQueryResult.builder()
-                .transactionId(command.getTransactionId())
-                .gatewayTransactionId(command.getGatewayTransactionId())
-                .status(PaymentStatus.PENDING)
-                .amount(BigDecimal.ZERO)
-                .rawMessage("SePay active query")
-                .build();
-    }
+    private static final long WEBHOOK_TIMESTAMP_TOLERANCE_SECONDS = 300L;
 
-    private void validateApiKey(Map<String, String> headers) {
-        if (sePayProperties.getApiKey() == null || sePayProperties.getApiKey().isBlank()) {
+    private void verifyWebhookAuth(PaymentWebhookCommand command) {
+        String webhookSecret = sePayProperties.getWebhookSecret();
+        if (webhookSecret == null || webhookSecret.isBlank()) {
             return;
         }
-        String expectedKey = sePayProperties.getApiKey().trim();
-        String authHeader = null;
-        if (headers != null) {
-            for (Map.Entry<String, String> entry : headers.entrySet()) {
-                if ("authorization".equalsIgnoreCase(entry.getKey())) {
-                    authHeader = entry.getValue();
-                    break;
-                }
+        verifyHmacSha256(command.headers(), command.rawPayload(), webhookSecret.trim());
+    }
+
+    private void verifyHmacSha256(Map<String, String> headers, String rawPayload, String secretKey) {
+        String signatureHeader = getHeaderIgnoreCase(headers, "x-sepay-signature");
+        String timestampHeader = getHeaderIgnoreCase(headers, "x-sepay-timestamp");
+
+        if (signatureHeader == null || !signatureHeader.startsWith("sha256=") || timestampHeader == null) {
+            log.error("Missing SePay HMAC headers: signature={}, timestamp={}", signatureHeader, timestampHeader);
+            throw new SecurityException("Missing SePay HMAC signature headers");
+        }
+
+        long timestamp;
+        try {
+            timestamp = Long.parseLong(timestampHeader.trim());
+        } catch (NumberFormatException e) {
+            throw new SecurityException("Invalid SePay timestamp header", e);
+        }
+
+        if (Math.abs(Instant.now().getEpochSecond() - timestamp) > WEBHOOK_TIMESTAMP_TOLERANCE_SECONDS) {
+            log.warn("SePay webhook timestamp expired: {}", timestamp);
+            throw new SecurityException("SePay webhook timestamp expired");
+        }
+
+        String receivedHash = signatureHeader.substring("sha256=".length()).trim().toLowerCase();
+        String dataToSign = timestampHeader.trim() + "." + (rawPayload != null ? rawPayload : "");
+        String computedHash = hmacSha256Hex(secretKey, dataToSign);
+
+        if (!MessageDigest.isEqual(computedHash.getBytes(StandardCharsets.UTF_8), receivedHash.getBytes(StandardCharsets.UTF_8))) {
+            log.error("SePay HMAC-SHA256 signature verification failed");
+            throw new SecurityException("Invalid SePay HMAC signature");
+        }
+    }
+
+    private String hmacSha256Hex(String secretKey, String data) {
+        try {
+            Mac mac = Mac.getInstance("HmacSHA256");
+            mac.init(new SecretKeySpec(secretKey.getBytes(StandardCharsets.UTF_8), "HmacSHA256"));
+            byte[] rawHmac = mac.doFinal(data.getBytes(StandardCharsets.UTF_8));
+            return HexFormat.of().formatHex(rawHmac);
+        } catch (Exception e) {
+            throw new IllegalStateException("Failed to compute HMAC-SHA256", e);
+        }
+    }
+
+    private String getHeaderIgnoreCase(Map<String, String> headers, String targetName) {
+        if (headers == null) {
+            return null;
+        }
+        for (Map.Entry<String, String> entry : headers.entrySet()) {
+            if (targetName.equalsIgnoreCase(entry.getKey())) {
+                return entry.getValue();
             }
         }
-        if (authHeader == null || !authHeader.contains(expectedKey)) {
-            log.error("Unauthorized SePay Webhook call! Provided header: {}", authHeader);
-            throw new SecurityException("Invalid SePay API Key");
-        }
+        return null;
     }
 
     private String buildQrUrl(BigDecimal amount, String content) {

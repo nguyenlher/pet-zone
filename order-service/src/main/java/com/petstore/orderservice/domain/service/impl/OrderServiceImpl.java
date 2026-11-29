@@ -129,7 +129,8 @@ public class OrderServiceImpl implements OrderService {
 
         // 7. Determine initial status
         OrderStatus initialStatus = OrderStatus.PENDING;
-        if (shippingDetail != null && "vnpay".equalsIgnoreCase(shippingDetail.getPaymentMethod())) {
+        if (shippingDetail != null && ("vnpay".equalsIgnoreCase(shippingDetail.getPaymentMethod())
+                || "sepay".equalsIgnoreCase(shippingDetail.getPaymentMethod()))) {
             initialStatus = OrderStatus.PENDING_PAYMENT;
         }
 

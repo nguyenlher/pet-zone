@@ -98,11 +98,12 @@ public class OrderPublicApi {
 
         CreateOrderResponse response = toCreateOrderResponse(order);
         
-        // Nếu là VNPay, lấy payment URL từ payment service
+        // Nếu là thanh toán trực tuyến (VNPay / SePay), lấy payment URL từ payment service
         if (order.getStatus() == com.petstore.orderservice.domain.model.enums.OrderStatus.PENDING_PAYMENT) {
             try {
-                com.petstore.orderservice.api.dto.response.PaymentResponse paymentResponse = 
-                    paymentClient.createPayment(order.getId(), "VNPAY");
+                String method = shippingDetail.getPaymentMethod().trim().toUpperCase();
+                com.petstore.orderservice.api.dto.response.PaymentResponse paymentResponse =
+                    paymentClient.createPayment(order.getId(), method);
                 response.setPaymentUrl(paymentResponse.getPaymentUrl());
             } catch (Exception e) {
                 // Log error nhưng vẫn trả về order, frontend có thể retry

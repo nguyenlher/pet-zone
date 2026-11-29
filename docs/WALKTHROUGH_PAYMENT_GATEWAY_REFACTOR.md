@@ -312,3 +312,4 @@ Hệ thống được tái cấu trúc theo mô hình **Command/Context Pattern 
      `https://<DOMAIN>/api/public/payments/webhook/sepay` (Kênh POST Server-to-Server kèm Authorization Apikey).
    - **Môi trường Dev Local**: Sử dụng `ngrok` expose port 8090 của API Gateway:  
      `ngrok http 8090` -> Lấy URL ngrok cấu hình vào Webhook của SePay.
+

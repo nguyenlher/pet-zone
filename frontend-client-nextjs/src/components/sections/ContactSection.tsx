@@ -93,7 +93,7 @@ export const ContactSection: React.FC = () => {
               allowFullScreen
               loading="lazy"
               referrerPolicy="no-referrer-when-downgrade"
-              className="w-full h-full block filter grayscale contrast-[1.05]"
+              className="w-full h-full block"
             />
           </div>
         </div>

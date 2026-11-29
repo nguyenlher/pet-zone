@@ -6,7 +6,7 @@ import CheckoutClientView from '@/components/checkout/CheckoutClientView';
 
 export const metadata: Metadata = {
   title: 'Thanh toán an toàn | Pet Zone 3D',
-  description: 'Hoàn tất thông tin giao hàng và chọn phương thức thanh toán COD hoặc VNPay bảo mật tại Pet Zone 3D.',
+  description: 'Hoàn tất thông tin giao hàng và chọn phương thức thanh toán COD, VNPay hoặc SePay VietQR bảo mật tại Pet Zone 3D.',
 };
 
 export default async function CheckoutPage() {

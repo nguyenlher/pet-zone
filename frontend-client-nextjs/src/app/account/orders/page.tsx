@@ -177,6 +177,11 @@ export default async function AccountOrdersPage({ searchParams }: AccountOrdersP
                           <CreditCard className="w-3.5 h-3.5 text-black" />
                           <span className="text-[11px] font-mono uppercase">VNPay</span>
                         </>
+                      ) : order.shipping?.paymentMethod === 'SEPAY' ? (
+                        <>
+                          <CreditCard className="w-3.5 h-3.5 text-black" />
+                          <span className="text-[11px] font-mono uppercase">SePay (VietQR)</span>
+                        </>
                       ) : (
                         <>
                           <Banknote className="w-3.5 h-3.5 text-black" />

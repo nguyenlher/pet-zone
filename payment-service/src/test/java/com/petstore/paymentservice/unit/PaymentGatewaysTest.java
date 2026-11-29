@@ -1,9 +1,15 @@
 package com.petstore.paymentservice.unit;
 
 import java.math.BigDecimal;
+import java.nio.charset.StandardCharsets;
+import java.time.Instant;
 import java.util.HashMap;
+import java.util.HexFormat;
 import java.util.Map;
 import java.util.UUID;
+
+import javax.crypto.Mac;
+import javax.crypto.spec.SecretKeySpec;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -17,15 +23,20 @@ import org.mockito.Mockito;
 import static org.mockito.Mockito.when;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.petstore.paymentservice.domain.client.OrderClient;
+import com.petstore.paymentservice.domain.gateway.PaymentGatewayRegistry;
 import com.petstore.paymentservice.domain.model.Payment;
-import com.petstore.paymentservice.domain.model.command.NormalizedPaymentEvent;
-import com.petstore.paymentservice.domain.model.command.PaymentInitCommand;
-import com.petstore.paymentservice.domain.model.command.PaymentInitResult;
-import com.petstore.paymentservice.domain.model.command.PaymentWebhookCommand;
-import com.petstore.paymentservice.domain.model.command.WebhookAck;
+import com.petstore.paymentservice.domain.gateway.model.NormalizedPaymentEvent;
+import com.petstore.paymentservice.domain.gateway.model.PaymentInitCommand;
+import com.petstore.paymentservice.domain.gateway.model.PaymentInitResult;
+import com.petstore.paymentservice.domain.gateway.model.PaymentWebhookCommand;
+import com.petstore.paymentservice.domain.gateway.model.WebhookAck;
+import com.petstore.paymentservice.domain.model.enums.PaymentMethod;
 import com.petstore.paymentservice.domain.model.enums.PaymentStatus;
 import com.petstore.paymentservice.domain.repository.PaymentRepository;
-import com.petstore.paymentservice.domain.service.internal.CodPaymentProcessor;
+import com.petstore.paymentservice.domain.service.PaymentExecutionService;
+import com.petstore.paymentservice.domain.service.PaymentService;
+import com.petstore.paymentservice.domain.service.impl.PaymentServiceImpl;
 import com.petstore.paymentservice.domain.service.statemachine.PaymentStateMachine;
 import com.petstore.paymentservice.infra.gateway.sepay.SePayGateway;
 import com.petstore.paymentservice.infra.gateway.vnpay.VNPayGateway;
@@ -36,7 +47,8 @@ import com.petstore.paymentservice.utils.vnpay.VNPayUtils;
 class PaymentGatewaysTest {
 
     private PaymentRepository paymentRepository;
-    private CodPaymentProcessor codProcessor;
+    private OrderClient orderClient;
+    private PaymentServiceImpl paymentService;
     private VNPayGateway vnPayGateway;
     private SePayGateway sePayGateway;
     private PaymentStateMachine stateMachine;
@@ -47,7 +59,10 @@ class PaymentGatewaysTest {
     @BeforeEach
     void setUp() {
         paymentRepository = Mockito.mock(PaymentRepository.class);
-        codProcessor = new CodPaymentProcessor(paymentRepository);
+        orderClient = Mockito.mock(OrderClient.class);
+        PaymentGatewayRegistry gatewayRegistry = Mockito.mock(PaymentGatewayRegistry.class);
+        PaymentExecutionService executionService = Mockito.mock(PaymentExecutionService.class);
+        paymentService = new PaymentServiceImpl(gatewayRegistry, paymentRepository, orderClient, executionService);
 
         vnPayProperties = new VNPayProperties();
         vnPayProperties.setTmnCode("TEST_TMN");
@@ -64,7 +79,7 @@ class PaymentGatewaysTest {
         sePayProperties.setAccountNumber("0333898867");
         sePayProperties.setBankCode("MBBank");
         sePayProperties.setAccountName("PETZONE STORE");
-        sePayProperties.setApiKey("SEPAY_SECRET_TOKEN_XYZ");
+        sePayProperties.setWebhookSecret("SEPAY_HMAC_SECRET_KEY");
         sePayProperties.setQrTemplate("compact2");
         sePayProperties.setContentPrefix("PZ");
         sePayProperties.setQrBaseUrl("https://qr.sepay.vn/img");
@@ -74,32 +89,25 @@ class PaymentGatewaysTest {
         stateMachine = new PaymentStateMachine();
     }
 
-    // 1. Kiểm thử COD Payment Processor
+    // 1. Kiểm thử COD Payment
     @Test
-    void codPaymentProcessor_CreatesPendingPayment() {
+    void codPayment_CreatesPendingPayment() {
         UUID orderId = UUID.randomUUID();
         UUID userId = UUID.randomUUID();
 
+        when(orderClient.getOrder(orderId)).thenReturn(new OrderClient.OrderInfo(orderId, userId, 250000.0));
         when(paymentRepository.save(any(Payment.class))).thenAnswer(invocation -> {
             Payment p = invocation.getArgument(0);
             p.setId(UUID.randomUUID());
             return p;
         });
 
-        PaymentInitCommand cmd = PaymentInitCommand.builder()
-                .orderId(orderId)
-                .userId(userId)
-                .gatewayCode("COD")
-                .amount(BigDecimal.valueOf(250000))
-                .currency("VND")
-                .build();
-
-        PaymentInitResult result = codProcessor.process(cmd);
+        PaymentService.PaymentResult result = paymentService.createPayment(orderId, PaymentMethod.COD, "127.0.0.1");
 
         assertNotNull(result);
-        assertEquals(PaymentStatus.PENDING, result.getStatus());
-        assertEquals("NONE", result.getDisplayType());
-        assertTrue(result.getTransactionId().startsWith("COD-"));
+        assertEquals(PaymentStatus.PENDING, result.status());
+        assertEquals(orderId, result.orderId());
+        assertEquals(null, result.paymentUrl());
     }
 
     // 2. Kiểm thử VNPay Gateway
@@ -116,10 +124,10 @@ class PaymentGatewaysTest {
         PaymentInitResult result = vnPayGateway.initPayment(cmd);
 
         assertNotNull(result);
-        assertEquals(PaymentStatus.PENDING, result.getStatus());
-        assertEquals("REDIRECT_URL", result.getDisplayType());
-        assertTrue(result.getPaymentUrl().contains("vnp_SecureHash="));
-        assertTrue(result.getPaymentUrl().contains("vnp_Amount=10000000")); // 100,000 x 100
+        assertEquals(PaymentStatus.PENDING, result.status());
+        assertEquals("REDIRECT_URL", result.displayType());
+        assertTrue(result.paymentUrl().contains("vnp_SecureHash="));
+        assertTrue(result.paymentUrl().contains("vnp_Amount=10000000")); // 100,000 x 100
     }
 
     @Test
@@ -154,12 +162,12 @@ class PaymentGatewaysTest {
         NormalizedPaymentEvent event = vnPayGateway.parseAndVerifyWebhook(cmd);
 
         assertNotNull(event);
-        assertEquals(PaymentStatus.SUCCESS, event.getStatus());
-        assertEquals(BigDecimal.valueOf(250000), event.getAmount());
-        assertEquals(txnRef, event.getTransactionId());
+        assertEquals(PaymentStatus.SUCCESS, event.status());
+        assertEquals(BigDecimal.valueOf(250000), event.amount());
+        assertEquals(txnRef, event.transactionId());
 
         WebhookAck ack = vnPayGateway.buildWebhookAck(event);
-        assertEquals(200, ack.getHttpStatus());
+        assertEquals(200, ack.httpStatus());
     }
 
     @Test
@@ -192,56 +200,62 @@ class PaymentGatewaysTest {
         PaymentInitResult result = sePayGateway.initPayment(cmd);
 
         assertNotNull(result);
-        assertEquals(PaymentStatus.PENDING, result.getStatus());
-        assertEquals("EMBEDDED_QR", result.getDisplayType());
-        assertEquals("PZ12345678", result.getTransactionId());
-        assertTrue(result.getPaymentUrl().contains("https://qr.sepay.vn/img?acc=0333898867&bank=MBBank&amount=350000&des=PZ12345678"));
+        assertEquals(PaymentStatus.PENDING, result.status());
+        assertEquals("EMBEDDED_QR", result.displayType());
+        assertEquals("PZ12345678", result.transactionId());
+        assertTrue(result.paymentUrl().contains("https://qr.sepay.vn/img?acc=0333898867&bank=MBBank&amount=350000&des=PZ12345678"));
     }
 
     @Test
-    void sePayGateway_ParseAndVerifyWebhook_ValidPayloadAndAuth() {
+    void sePayGateway_ParseAndVerifyWebhook_ValidHmacSha256() throws Exception {
+        String timestamp = String.valueOf(Instant.now().getEpochSecond());
         String jsonPayload = """
                 {
-                    "id": 987654,
-                    "gateway": "MBBank",
-                    "transactionDate": "2026-11-24 10:00:00",
-                    "accountNumber": "0333898867",
-                    "code": "PZ12345678",
-                    "content": "PZ12345678 chuyen tien mua hang petzone",
+                    "id": 987655,
+                    "content": "PZ12345678 thanh toan",
                     "transferType": "in",
-                    "transferAmount": 350000.0,
-                    "accumulated": 5000000.0,
-                    "referenceCode": "REF_MB_123"
+                    "transferAmount": 500000.0
                 }
                 """;
+
+        Mac mac = Mac.getInstance("HmacSHA256");
+        mac.init(new SecretKeySpec("SEPAY_HMAC_SECRET_KEY".getBytes(StandardCharsets.UTF_8), "HmacSHA256"));
+        String hex = HexFormat.of().formatHex(mac.doFinal((timestamp + "." + jsonPayload).getBytes(StandardCharsets.UTF_8)));
 
         PaymentWebhookCommand cmd = PaymentWebhookCommand.builder()
                 .gatewayCode("sepay")
                 .httpMethod("POST")
                 .rawPayload(jsonPayload)
-                .headers(Map.of("authorization", "Apikey SEPAY_SECRET_TOKEN_XYZ"))
+                .headers(Map.of(
+                        "x-sepay-signature", "sha256=" + hex,
+                        "x-sepay-timestamp", timestamp
+                ))
                 .build();
 
         NormalizedPaymentEvent event = sePayGateway.parseAndVerifyWebhook(cmd);
 
         assertNotNull(event);
-        assertEquals(PaymentStatus.SUCCESS, event.getStatus());
-        assertEquals("987654", event.getEventId());
-        assertEquals("PZ12345678", event.getTransactionId());
-        assertEquals(BigDecimal.valueOf(350000), event.getAmount());
+        assertEquals(PaymentStatus.SUCCESS, event.status());
+        assertEquals("987655", event.eventId());
+        assertEquals("PZ12345678", event.transactionId());
+        assertEquals(BigDecimal.valueOf(500000), event.amount());
 
         WebhookAck ack = sePayGateway.buildWebhookAck(event);
-        assertEquals(200, ack.getHttpStatus());
+        assertEquals(200, ack.httpStatus());
     }
 
     @Test
-    void sePayGateway_ParseAndVerifyWebhook_InvalidApiKey_ThrowsSecurityException() {
-        String jsonPayload = "{\"id\": 123}";
+    void sePayGateway_ParseAndVerifyWebhook_InvalidHmacSha256_ThrowsSecurityException() {
+        String timestamp = String.valueOf(Instant.now().getEpochSecond());
+
         PaymentWebhookCommand cmd = PaymentWebhookCommand.builder()
                 .gatewayCode("sepay")
                 .httpMethod("POST")
-                .rawPayload(jsonPayload)
-                .headers(Map.of("authorization", "Apikey WRONG_KEY"))
+                .rawPayload("{\"id\": 123}")
+                .headers(Map.of(
+                        "x-sepay-signature", "sha256=deadbeef",
+                        "x-sepay-timestamp", timestamp
+                ))
                 .build();
 
         assertThrows(SecurityException.class, () -> sePayGateway.parseAndVerifyWebhook(cmd));

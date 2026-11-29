@@ -19,19 +19,15 @@ import java.util.TreeMap;
 import org.springframework.stereotype.Component;
 
 import com.petstore.paymentservice.domain.gateway.PaymentGateway;
-import com.petstore.paymentservice.domain.gateway.QueryableGateway;
 import com.petstore.paymentservice.domain.gateway.RefundableGateway;
-import com.petstore.paymentservice.domain.model.command.NormalizedPaymentEvent;
-import com.petstore.paymentservice.domain.model.command.PaymentInitCommand;
-import com.petstore.paymentservice.domain.model.command.PaymentInitResult;
-import com.petstore.paymentservice.domain.model.command.PaymentQueryCommand;
-import com.petstore.paymentservice.domain.model.command.PaymentQueryResult;
-import com.petstore.paymentservice.domain.model.command.PaymentRefundCommand;
-import com.petstore.paymentservice.domain.model.command.PaymentRefundResult;
-import com.petstore.paymentservice.domain.model.command.PaymentReturnCommand;
-import com.petstore.paymentservice.domain.model.command.PaymentReturnResult;
-import com.petstore.paymentservice.domain.model.command.PaymentWebhookCommand;
-import com.petstore.paymentservice.domain.model.command.WebhookAck;
+import com.petstore.paymentservice.domain.gateway.model.NormalizedPaymentEvent;
+import com.petstore.paymentservice.domain.gateway.model.PaymentInitCommand;
+import com.petstore.paymentservice.domain.gateway.model.PaymentInitResult;
+import com.petstore.paymentservice.domain.gateway.model.PaymentRefundCommand;
+import com.petstore.paymentservice.domain.gateway.model.PaymentRefundResult;
+import com.petstore.paymentservice.domain.gateway.model.PaymentReturnResult;
+import com.petstore.paymentservice.domain.gateway.model.PaymentWebhookCommand;
+import com.petstore.paymentservice.domain.gateway.model.WebhookAck;
 import com.petstore.paymentservice.domain.model.enums.PaymentStatus;
 import com.petstore.paymentservice.utils.properties.VNPayProperties;
 import com.petstore.paymentservice.utils.vnpay.VNPayUtils;
@@ -42,7 +38,7 @@ import lombok.extern.slf4j.Slf4j;
 @Component
 @RequiredArgsConstructor
 @Slf4j
-public class VNPayGateway implements PaymentGateway, QueryableGateway, RefundableGateway {
+public class VNPayGateway implements PaymentGateway, RefundableGateway {
 
     public static final String GATEWAY_CODE = "vnpay";
 
@@ -56,7 +52,7 @@ public class VNPayGateway implements PaymentGateway, QueryableGateway, Refundabl
     @Override
     public PaymentInitResult initPayment(PaymentInitCommand command) {
         String txnRef = VNPayUtils.getRandomTxnRef(8);
-        long vnpAmount = command.getAmount().setScale(0, RoundingMode.HALF_UP).longValue() * 100L;
+        long vnpAmount = command.amount().setScale(0, RoundingMode.HALF_UP).longValue() * 100L;
 
         Map<String, String> vnpParams = new TreeMap<>();
         vnpParams.put("vnp_Version", vnPayConfig.getVersion());
@@ -65,11 +61,11 @@ public class VNPayGateway implements PaymentGateway, QueryableGateway, Refundabl
         vnpParams.put("vnp_Amount", String.valueOf(vnpAmount));
         vnpParams.put("vnp_CurrCode", vnPayConfig.getCurrencyCode());
         vnpParams.put("vnp_TxnRef", txnRef);
-        vnpParams.put("vnp_OrderInfo", "Thanh toan don hang: " + command.getOrderId());
+        vnpParams.put("vnp_OrderInfo", "Thanh toan don hang: " + command.orderId());
         vnpParams.put("vnp_OrderType", vnPayConfig.getOrderType());
         vnpParams.put("vnp_Locale", "vn");
         vnpParams.put("vnp_ReturnUrl", vnPayConfig.getReturnUrl());
-        vnpParams.put("vnp_IpAddr", command.getClientIp() != null ? command.getClientIp() : "127.0.0.1");
+        vnpParams.put("vnp_IpAddr", command.clientIp() != null ? command.clientIp() : "127.0.0.1");
         vnpParams.put("vnp_BankCode", "NCB");
 
         Calendar cld = Calendar.getInstance(TimeZone.getTimeZone("Asia/Ho_Chi_Minh"));
@@ -108,7 +104,7 @@ public class VNPayGateway implements PaymentGateway, QueryableGateway, Refundabl
 
     @Override
     public NormalizedPaymentEvent parseAndVerifyWebhook(PaymentWebhookCommand command) {
-        Map<String, String> params = new HashMap<>(command.getQueryParams() != null ? command.getQueryParams() : Collections.emptyMap());
+        Map<String, String> params = new HashMap<>(command.queryParams() != null ? command.queryParams() : Collections.emptyMap());
 
         String vnpSecureHash = params.remove("vnp_SecureHash");
         params.remove("vnp_SecureHashType");
@@ -167,7 +163,7 @@ public class VNPayGateway implements PaymentGateway, QueryableGateway, Refundabl
                     .contentType("application/json")
                     .build();
         }
-        if (event.getStatus() == PaymentStatus.SUCCESS || event.getStatus() == PaymentStatus.FAILED) {
+        if (event.status() == PaymentStatus.SUCCESS || event.status() == PaymentStatus.FAILED) {
             return WebhookAck.builder()
                     .httpStatus(200)
                     .responseBody(Map.of("RspCode", "00", "Message", "Confirm Success"))
@@ -182,8 +178,8 @@ public class VNPayGateway implements PaymentGateway, QueryableGateway, Refundabl
     }
 
     @Override
-    public PaymentReturnResult handleReturn(PaymentReturnCommand command) {
-        Map<String, String> params = new HashMap<>(command.getQueryParams() != null ? command.getQueryParams() : Collections.emptyMap());
+    public PaymentReturnResult handleReturn(Map<String, String> queryParams) {
+        Map<String, String> params = new HashMap<>(queryParams != null ? queryParams : Collections.emptyMap());
         String vnpSecureHash = params.remove("vnp_SecureHash");
         params.remove("vnp_SecureHashType");
 
@@ -215,21 +211,9 @@ public class VNPayGateway implements PaymentGateway, QueryableGateway, Refundabl
     }
 
     @Override
-    public PaymentQueryResult queryTransaction(PaymentQueryCommand command) {
-        // VNPay query implementation (mocked/safe fallback for test)
-        return PaymentQueryResult.builder()
-                .transactionId(command.getTransactionId())
-                .gatewayTransactionId(command.getGatewayTransactionId())
-                .status(PaymentStatus.PENDING)
-                .amount(BigDecimal.ZERO)
-                .rawMessage("VNPay query executed")
-                .build();
-    }
-
-    @Override
     public PaymentRefundResult refund(PaymentRefundCommand command) {
         // VNPay refund API implementation (safe mock for test)
-        log.info("Executing VNPay refund for payment: {}, amount: {}", command.getPaymentId(), command.getRefundAmount());
+        log.info("Executing VNPay refund for payment: {}, amount: {}", command.paymentId(), command.refundAmount());
         return PaymentRefundResult.builder()
                 .success(true)
                 .refundStatus("COMPLETED")

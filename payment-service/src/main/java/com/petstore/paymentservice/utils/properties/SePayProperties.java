@@ -13,7 +13,7 @@ public class SePayProperties {
     private String accountNumber;
     private String bankCode;
     private String accountName;
-    private String apiKey;
+    private String webhookSecret;
     private String qrTemplate;
     private String contentPrefix;
     private String qrBaseUrl;

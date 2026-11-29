@@ -190,7 +190,9 @@ public class PetServiceClientImpl implements PetServiceClient {
                     )
                     .body(PetReservationResponse.class);
 
-            if (response == null || !response.isSuccess()) {
+            boolean ok = response != null
+                    && (Boolean.TRUE.equals(response.getSuccess()) || "RESERVED".equalsIgnoreCase(response.getStatus()));
+            if (!ok) {
                 throw new RuntimeException("Failed to reserve pet: " +
                         (response != null ? response.getMessage() : "Unknown error"));
             }

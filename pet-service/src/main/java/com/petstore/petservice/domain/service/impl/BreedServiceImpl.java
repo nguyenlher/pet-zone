@@ -2,21 +2,15 @@ package com.petstore.petservice.domain.service.impl;
 
 import java.util.List;
 import java.util.UUID;
-import java.util.stream.Collectors;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import com.petstore.petservice.api.dto.request.BreedCreateRequest;
-import com.petstore.petservice.api.dto.request.BreedUpdateRequest;
-import com.petstore.petservice.api.dto.response.BreedResponse;
 import com.petstore.petservice.domain.model.Breed;
 import com.petstore.petservice.domain.repository.BreedRepository;
 import com.petstore.petservice.domain.repository.PetTypeRepository;
 import com.petstore.petservice.domain.service.BreedService;
-import com.petstore.petservice.exception.ResourceNotFoundException;
-import com.petstore.petservice.infra.mapper.BreedMapper;
-import com.petstore.petservice.infra.repository.jpa.JpaBreedRepository;
+import com.petstore.petservice.domain.exception.ResourceNotFoundException;
 
 import lombok.RequiredArgsConstructor;
 
@@ -24,62 +18,56 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public class BreedServiceImpl implements BreedService {
 
-    private final JpaBreedRepository jpaBreedRepository;
     private final BreedRepository breedRepository;
     private final PetTypeRepository petTypeRepository;
-    private final BreedMapper breedMapper;
 
     @Override
     @Transactional
-    public BreedResponse create(BreedCreateRequest request) {
-        if (!petTypeRepository.existsById(request.getPetTypeId())) {
-            throw new ResourceNotFoundException("Pet type not found with id: " + request.getPetTypeId());
+    public Breed create(Breed breed) {
+        if (!petTypeRepository.existsById(breed.getPetTypeId())) {
+            throw new ResourceNotFoundException("Pet type not found with id: " + breed.getPetTypeId());
         }
-
-        Breed breed = breedMapper.toDomain(request);
-        Breed savedBreed = breedMapper.toDomain(jpaBreedRepository.save(breedMapper.toEntity(breed)));
-        
-        return breedMapper.toResponse(savedBreed);
+        breed.setIsActive(true);
+        return breedRepository.save(breed);
     }
 
     @Override
     @Transactional
-    public BreedResponse update(UUID id, BreedUpdateRequest request) {
+    public Breed update(UUID id, Breed breed) {
         Breed existingBreed = breedRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Breed not found with id: " + id));
 
-        breedMapper.updateDomain(existingBreed, request);
-        Breed updatedBreed = breedMapper.toDomain(jpaBreedRepository.save(breedMapper.toEntity(existingBreed)));
-        
-        return breedMapper.toResponse(updatedBreed);
+        if (breed.getName() != null) existingBreed.setName(breed.getName());
+        if (breed.getDescription() != null) existingBreed.setDescription(breed.getDescription());
+        if (breed.getPetTypeId() != null) {
+            if (!petTypeRepository.existsById(breed.getPetTypeId())) {
+                throw new ResourceNotFoundException("Pet type not found with id: " + breed.getPetTypeId());
+            }
+            existingBreed.setPetTypeId(breed.getPetTypeId());
+        }
+        if (breed.getIsActive() != null) existingBreed.setIsActive(breed.getIsActive());
+        if (breed.getImageUrl() != null) existingBreed.setImageUrl(breed.getImageUrl());
+
+        return breedRepository.save(existingBreed);
     }
 
     @Override
     @Transactional(readOnly = true)
-    public BreedResponse getById(UUID id) {
-        Breed breed = breedRepository.findById(id)
+    public Breed getById(UUID id) {
+        return breedRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Breed not found with id: " + id));
-        
-        return breedMapper.toResponse(breed);
     }
 
     @Override
     @Transactional(readOnly = true)
-    public List<BreedResponse> getByPetTypeId(UUID petTypeId) {
-        return jpaBreedRepository.findAll().stream()
-                .map(breedMapper::toDomain)
-                .filter(breed -> breed.getPetTypeId().equals(petTypeId))
-                .map(breedMapper::toResponse)
-                .collect(Collectors.toList());
+    public List<Breed> getByPetTypeId(UUID petTypeId) {
+        return breedRepository.findByPetTypeId(petTypeId);
     }
 
     @Override
     @Transactional(readOnly = true)
-    public List<BreedResponse> getAll() {
-        return jpaBreedRepository.findAll().stream()
-                .map(breedMapper::toDomain)
-                .map(breedMapper::toResponse)
-                .collect(Collectors.toList());
+    public List<Breed> getAll() {
+        return breedRepository.findAll();
     }
 
     @Override
@@ -88,6 +76,6 @@ public class BreedServiceImpl implements BreedService {
         if (!breedRepository.existsById(id)) {
             throw new ResourceNotFoundException("Breed not found with id: " + id);
         }
-        jpaBreedRepository.deleteById(id);
+        breedRepository.deleteById(id);
     }
 }

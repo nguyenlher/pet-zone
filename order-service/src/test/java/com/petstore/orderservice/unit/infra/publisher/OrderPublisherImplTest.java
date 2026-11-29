@@ -20,7 +20,7 @@ import com.petstore.orderservice.domain.model.Order;
 import com.petstore.orderservice.domain.model.OrderItem;
 import com.petstore.orderservice.domain.model.enums.ItemType;
 import com.petstore.orderservice.domain.model.enums.OrderStatus;
-import com.petstore.orderservice.domain.service.OrderOutboxService;
+import com.petstore.orderservice.infra.outbox.OrderOutboxService;
 import com.petstore.orderservice.infra.publisher.impl.OrderPublisherImpl;
 
 @ExtendWith(MockitoExtension.class)

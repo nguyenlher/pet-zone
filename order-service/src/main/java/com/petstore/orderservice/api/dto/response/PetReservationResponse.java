@@ -14,7 +14,8 @@ import lombok.Setter;
 @NoArgsConstructor
 @AllArgsConstructor
 public class PetReservationResponse {
-    private boolean success;
+    private Boolean success;
+    private String status;
     private String message;
     private UUID petId;
 }

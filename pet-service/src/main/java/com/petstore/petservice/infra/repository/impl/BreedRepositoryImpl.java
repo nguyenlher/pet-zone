@@ -22,6 +22,13 @@ public class BreedRepositoryImpl implements BreedRepository {
     private final BreedMapper breedMapper;
 
     @Override
+    public Breed save(Breed breed) {
+        var entity = breedMapper.toEntity(breed);
+        var savedEntity = jpaBreedRepository.save(entity);
+        return breedMapper.toDomain(savedEntity);
+    }
+
+    @Override
     public Optional<Breed> findById(UUID id) {
         return jpaBreedRepository.findById(id)
                 .map(breedMapper::toDomain);
@@ -40,5 +47,24 @@ public class BreedRepositoryImpl implements BreedRepository {
         return jpaBreedRepository.findAllById(ids).stream()
                 .map(breedMapper::toDomain)
                 .collect(Collectors.toList());
+    }
+
+    @Override
+    public List<Breed> findAll() {
+        return jpaBreedRepository.findAll().stream()
+                .map(breedMapper::toDomain)
+                .collect(Collectors.toList());
+    }
+
+    @Override
+    public List<Breed> findByPetTypeId(UUID petTypeId) {
+        return jpaBreedRepository.findByPetTypeId(petTypeId).stream()
+                .map(breedMapper::toDomain)
+                .collect(Collectors.toList());
+    }
+
+    @Override
+    public void deleteById(UUID id) {
+        jpaBreedRepository.deleteById(id);
     }
 }

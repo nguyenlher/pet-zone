@@ -21,6 +21,7 @@ public interface ProductMapper {
     
     ProductEntity toEntity(Product petProduct);
     
+    @Mapping(target = "images", ignore = true)
     Product toDomain(ProductEntity entity);
     
     List<ProductEntity> toEntityList(List<Product> petProducts);

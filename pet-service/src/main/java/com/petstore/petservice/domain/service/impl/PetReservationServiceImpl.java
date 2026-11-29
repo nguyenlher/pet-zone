@@ -11,9 +11,9 @@ import org.springframework.transaction.support.TransactionTemplate;
 import com.petstore.petservice.domain.model.Pet;
 import com.petstore.petservice.domain.repository.PetRepository;
 import com.petstore.petservice.domain.service.PetReservationService;
-import com.petstore.petservice.exception.LockAcquisitionException;
-import com.petstore.petservice.exception.PetNotAvailableException;
-import com.petstore.petservice.exception.ResourceNotFoundException;
+import com.petstore.petservice.domain.exception.LockAcquisitionException;
+import com.petstore.petservice.domain.exception.PetNotAvailableException;
+import com.petstore.petservice.domain.exception.ResourceNotFoundException;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;

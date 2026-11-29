@@ -28,6 +28,12 @@ public class OrderRepositoryImpl implements OrderRepository {
     @Override
     public Order save(Order order) {
         OrderEntity entity = orderMapper.toEntity(order);
+        if (entity.getId() == null) {
+            entity.setId(UUID.randomUUID());
+            entity.setNew(true);
+        } else if (!jpaOrderRepository.existsById(entity.getId())) {
+            entity.setNew(true);
+        }
         if (entity.getItems() != null) {
             entity.getItems().forEach(item -> item.setOrder(entity));
         }

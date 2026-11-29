@@ -39,4 +39,12 @@ databaseChangeLog:
             path: changes/005_create_outbox_events.sql
             relativeToChangelogFile: true
 
+  - changeSet:
+      id: 006_allow_guest_orders
+      author: order-service
+      changes:
+        - sqlFile:
+            path: changes/006_allow_guest_orders.sql
+            relativeToChangelogFile: true
+
 

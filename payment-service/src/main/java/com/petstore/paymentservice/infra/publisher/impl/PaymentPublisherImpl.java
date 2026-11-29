@@ -8,7 +8,7 @@ import org.springframework.stereotype.Service;
 
 import com.petstore.paymentservice.domain.model.Payment;
 import com.petstore.paymentservice.domain.publisher.PaymentPublisher;
-import com.petstore.paymentservice.domain.service.PaymentOutboxService;
+import com.petstore.paymentservice.infra.outbox.PaymentOutboxService;
 import com.petstore.paymentservice.infra.publisher.message.payment.PaymentCancelledMessage;
 import com.petstore.paymentservice.infra.publisher.message.payment.PaymentFailedMessage;
 import com.petstore.paymentservice.infra.publisher.message.payment.PaymentSucceededMessage;

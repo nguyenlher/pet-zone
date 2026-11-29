@@ -1,7 +1,7 @@
 package com.petstore.paymentservice.infra.client.impl;
 
 import com.petstore.paymentservice.domain.client.OrderClient;
-import com.petstore.paymentservice.domain.client.OrderInfo;
+import com.petstore.paymentservice.domain.client.OrderClient.OrderInfo;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.beans.factory.annotation.Value;

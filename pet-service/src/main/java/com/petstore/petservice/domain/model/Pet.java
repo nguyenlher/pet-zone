@@ -27,6 +27,9 @@ import lombok.experimental.FieldDefaults;
 public class Pet {
     UUID id;
     UUID breedId;
+    UUID petTypeId;
+    String breedName;
+    String petTypeName;
     String name;
     Gender gender;
     LocalDate birthDate;

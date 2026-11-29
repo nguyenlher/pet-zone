@@ -1,23 +1,14 @@
 package com.petstore.petservice.domain.service;
 
-import com.petstore.petservice.api.consumer.message.OrderCancelledMessage;
-import com.petstore.petservice.api.consumer.message.OrderConfirmedMessage;
+import java.util.List;
+import java.util.UUID;
 
 public interface OrderEventProcessingService {
 
-    /**
-     * Process order cancelled event idempotently.
-     * Restores stock and pet availability only once per event.
-     *
-     * @param message the cancellation message
-     */
-    void processOrderCancelled(OrderCancelledMessage message);
+    record OrderItemCommand(String itemType, UUID itemId, Integer quantity) {}
+    record OrderCancelledCommand(UUID orderId, UUID eventId, List<OrderItemCommand> items) {}
+    record OrderConfirmedCommand(UUID orderId, UUID eventId, List<OrderItemCommand> items) {}
 
-    /**
-     * Process order confirmed event idempotently.
-     * Confirms pet sold only once per event.
-     *
-     * @param message the confirmation message
-     */
-    void processOrderConfirmed(OrderConfirmedMessage message);
+    void processOrderCancelled(OrderCancelledCommand command);
+    void processOrderConfirmed(OrderConfirmedCommand command);
 }

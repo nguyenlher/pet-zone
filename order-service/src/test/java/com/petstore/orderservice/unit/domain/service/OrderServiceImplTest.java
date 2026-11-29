@@ -26,7 +26,8 @@ import static org.mockito.Mockito.when;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.dao.DataIntegrityViolationException;
 
-import com.petstore.orderservice.api.dto.ProductDTO;
+import com.petstore.orderservice.domain.client.PetServiceClient;
+import com.petstore.orderservice.domain.client.PetServiceClient.CatalogItem;
 import com.petstore.orderservice.domain.model.Order;
 import com.petstore.orderservice.domain.model.OrderItem;
 import com.petstore.orderservice.domain.model.OrderShippingDetail;
@@ -34,12 +35,13 @@ import com.petstore.orderservice.domain.model.enums.ItemType;
 import com.petstore.orderservice.domain.model.enums.OrderStatus;
 import com.petstore.orderservice.domain.publisher.OrderPublisher;
 import com.petstore.orderservice.domain.repository.OrderRepository;
+import com.petstore.orderservice.domain.repository.ProcessedEventRepository;
 import com.petstore.orderservice.domain.service.OrderDelayQueueService;
 import com.petstore.orderservice.domain.service.OrderPersistenceService;
 import com.petstore.orderservice.domain.service.impl.OrderServiceImpl;
-import com.petstore.orderservice.exception.InsufficientStockException;
-import com.petstore.orderservice.infra.client.PetServiceClient;
-import com.petstore.orderservice.infra.repository.jpa.JpaProcessedEventRepository;
+import com.petstore.orderservice.domain.client.PetServiceClient;
+import com.petstore.orderservice.domain.exception.InsufficientStockException;
+import com.petstore.orderservice.domain.exception.PetNotAvailableException;
 
 @ExtendWith(MockitoExtension.class)
 class OrderServiceImplTest {
@@ -63,7 +65,7 @@ class OrderServiceImplTest {
     private org.redisson.api.RedissonClient redissonClient;
 
     @Mock
-    private JpaProcessedEventRepository processedEventRepository;
+    private ProcessedEventRepository processedEventRepository;
 
     private OrderServiceImpl orderService;
 
@@ -122,13 +124,13 @@ class OrderServiceImplTest {
 
     private void mockProductsMetadata() {
         when(petServiceClient.getProductById(productAId)).thenReturn(
-                ProductDTO.builder().id(productAId).name("Product A").price(100.0).build()
+                new CatalogItem(productAId, "Product A", 100.0, ItemType.PRODUCT)
         );
         when(petServiceClient.getProductById(productBId)).thenReturn(
-                ProductDTO.builder().id(productBId).name("Product B").price(50.0).build()
+                new CatalogItem(productBId, "Product B", 50.0, ItemType.PRODUCT)
         );
         when(petServiceClient.getProductById(productCId)).thenReturn(
-                ProductDTO.builder().id(productCId).name("Product C").price(30.0).build()
+                new CatalogItem(productCId, "Product C", 30.0, ItemType.PRODUCT)
         );
     }
 
@@ -242,10 +244,10 @@ class OrderServiceImplTest {
     void createOrder_mixedPetAndProduct_reservesBoth() {
         UUID petId = UUID.randomUUID();
         when(petServiceClient.getProductById(productAId)).thenReturn(
-                com.petstore.orderservice.api.dto.ProductDTO.builder().id(productAId).name("Collar").price(20.0).build()
+                new CatalogItem(productAId, "Collar", 20.0, ItemType.PRODUCT)
         );
         when(petServiceClient.getPetById(petId)).thenReturn(
-                com.petstore.orderservice.api.dto.PetDTO.builder().id(petId).name("Shiba Inu").price(800.0).build()
+                new CatalogItem(petId, "Shiba Inu", 800.0, ItemType.PET)
         );
 
         List<OrderItem> items = List.of(
@@ -280,10 +282,10 @@ class OrderServiceImplTest {
     void createOrder_petReservationFails_rollsBackPreviousProduct() {
         UUID petId = UUID.randomUUID();
         when(petServiceClient.getProductById(productAId)).thenReturn(
-                com.petstore.orderservice.api.dto.ProductDTO.builder().id(productAId).name("Collar").price(20.0).build()
+                new CatalogItem(productAId, "Collar", 20.0, ItemType.PRODUCT)
         );
         when(petServiceClient.getPetById(petId)).thenReturn(
-                com.petstore.orderservice.api.dto.PetDTO.builder().id(petId).name("Shiba Inu").price(800.0).build()
+                new CatalogItem(petId, "Shiba Inu", 800.0, ItemType.PET)
         );
 
         List<OrderItem> items = List.of(
@@ -292,11 +294,11 @@ class OrderServiceImplTest {
         );
 
         doNothing().when(petServiceClient).reserveStock(eq(productAId), eq(1), any());
-        doThrow(new com.petstore.orderservice.exception.PetNotAvailableException("Pet is not available"))
+        doThrow(new PetNotAvailableException("Pet is not available"))
                 .when(petServiceClient).reservePet(eq(petId), any());
 
         assertThatThrownBy(() -> orderService.createOrder(userId, items, shippingDetail, null))
-                .isInstanceOf(com.petstore.orderservice.exception.PetNotAvailableException.class)
+                .isInstanceOf(PetNotAvailableException.class)
                 .hasMessageContaining("Pet is not available");
 
         // Verify product was rolled back
@@ -330,7 +332,7 @@ class OrderServiceImplTest {
         assertEquals(OrderStatus.MANUAL_REFUND_NEEDED, cancelledOrder.getStatus());
         verify(orderRepository).save(cancelledOrder);
         verify(orderPublisher, never()).publishOrderConfirmed(any());
-        verify(processedEventRepository).save(any());
+        verify(processedEventRepository).saveProcessedEvent(any(), any(), any(), any());
     }
 }
 

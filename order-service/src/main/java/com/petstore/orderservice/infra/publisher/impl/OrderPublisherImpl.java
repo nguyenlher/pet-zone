@@ -9,7 +9,7 @@ import org.springframework.stereotype.Service;
 
 import com.petstore.orderservice.domain.model.Order;
 import com.petstore.orderservice.domain.publisher.OrderPublisher;
-import com.petstore.orderservice.domain.service.OrderOutboxService;
+import com.petstore.orderservice.infra.outbox.OrderOutboxService;
 import com.petstore.orderservice.infra.publisher.message.OrderCancelledMessage;
 import com.petstore.orderservice.infra.publisher.message.OrderConfirmedMessage;
 import com.petstore.orderservice.infra.publisher.message.OrderCreatedMessage;

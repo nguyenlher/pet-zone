@@ -1,23 +1,18 @@
 package com.petstore.petservice.domain.service.impl;
 
 import java.nio.charset.StandardCharsets;
-import java.time.Instant;
 import java.util.UUID;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import com.petstore.petservice.api.consumer.message.OrderCancelledMessage;
-import com.petstore.petservice.api.consumer.message.OrderConfirmedMessage;
-import com.petstore.petservice.api.consumer.message.OrderItemMessage;
 import com.petstore.petservice.domain.model.enums.ReservationStatus;
+import com.petstore.petservice.domain.repository.ProcessedEventRepository;
+import com.petstore.petservice.domain.repository.ReservationRepository;
 import com.petstore.petservice.domain.service.OrderEventProcessingService;
 import com.petstore.petservice.domain.service.PetReservationService;
 import com.petstore.petservice.domain.service.StockReservationService;
-import com.petstore.petservice.infra.entity.ProcessedEventEntity;
-import com.petstore.petservice.infra.repository.jpa.JpaProcessedEventRepository;
-import com.petstore.petservice.infra.repository.jpa.JpaReservationRepository;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -29,8 +24,8 @@ public class OrderEventProcessingServiceImpl implements OrderEventProcessingServ
 
     private final StockReservationService stockReservationService;
     private final PetReservationService petReservationService;
-    private final JpaProcessedEventRepository processedEventRepository;
-    private final JpaReservationRepository reservationRepository;
+    private final ProcessedEventRepository processedEventRepository;
+    private final ReservationRepository reservationRepository;
 
     @Value("${spring.kafka.consumer.group-id:pet-service-group}")
     private String consumerName;
@@ -43,92 +38,86 @@ public class OrderEventProcessingServiceImpl implements OrderEventProcessingServ
 
     @Override
     @Transactional
-    public void processOrderCancelled(OrderCancelledMessage message) {
-        UUID eventId = resolveEventId(message.getEventId(), message.getOrderId(), orderCancelledTopic);
+    public void processOrderCancelled(OrderCancelledCommand command) {
+        UUID eventId = resolveEventId(command.eventId(), command.orderId(), orderCancelledTopic);
 
         if (processedEventRepository.existsByEventIdAndConsumerName(eventId, consumerName)) {
             log.warn("Event {} already processed by {}, skipping duplicate order cancelled event for order: {}",
-                    eventId, consumerName, message.getOrderId());
+                    eventId, consumerName, command.orderId());
             return;
         }
 
-        if (message.getItems() != null) {
-            for (OrderItemMessage item : message.getItems()) {
-                if ("PRODUCT".equals(item.getItemType())) {
-                    log.info("Restoring stock - productId: {}, quantity: {}", item.getItemId(), item.getQuantity());
-                    stockReservationService.restoreStock(item.getItemId(), item.getQuantity());
-                } else if ("PET".equals(item.getItemType())) {
-                    log.info("Restoring pet availability - petId: {}", item.getItemId());
-                    petReservationService.restorePet(item.getItemId());
+        if (command.items() != null) {
+            for (OrderItemCommand item : command.items()) {
+                if ("PRODUCT".equals(item.itemType())) {
+                    log.info("Restoring stock - productId: {}, quantity: {}", item.itemId(), item.quantity());
+                    stockReservationService.restoreStock(item.itemId(), item.quantity());
+                } else if ("PET".equals(item.itemType())) {
+                    log.info("Restoring pet availability - petId: {}", item.itemId());
+                    petReservationService.restorePet(item.itemId());
                 }
             }
         }
 
         // Release reservations for this order
-        if (message.getOrderId() != null) {
-            reservationRepository.findByOrderId(message.getOrderId()).forEach(r -> {
+        if (command.orderId() != null) {
+            reservationRepository.findByOrderId(command.orderId()).forEach(r -> {
                 r.setStatus(ReservationStatus.RELEASED);
                 reservationRepository.save(r);
             });
         }
 
-        ProcessedEventEntity processedEvent = ProcessedEventEntity.builder()
-                .eventId(eventId)
-                .consumerName(consumerName)
-                .eventType(orderCancelledTopic)
-                .aggregateId(message.getOrderId() != null ? message.getOrderId().toString() : "UNKNOWN")
-                .processedAt(Instant.now())
-                .build();
-        processedEventRepository.save(processedEvent);
-        log.info("Successfully processed and recorded idempotent event {} for cancelled order {}", eventId, message.getOrderId());
+        processedEventRepository.saveProcessedEvent(
+                eventId,
+                consumerName,
+                orderCancelledTopic,
+                command.orderId() != null ? command.orderId().toString() : "UNKNOWN"
+        );
+        log.info("Successfully processed and recorded idempotent event {} for cancelled order {}", eventId, command.orderId());
     }
 
     @Override
     @Transactional
-    public void processOrderConfirmed(OrderConfirmedMessage message) {
-        UUID eventId = resolveEventId(message.getEventId(), message.getOrderId(), orderConfirmedTopic);
+    public void processOrderConfirmed(OrderConfirmedCommand command) {
+        UUID eventId = resolveEventId(command.eventId(), command.orderId(), orderConfirmedTopic);
 
         if (processedEventRepository.existsByEventIdAndConsumerName(eventId, consumerName)) {
             log.warn("Event {} already processed by {}, skipping duplicate order confirmed event for order: {}",
-                    eventId, consumerName, message.getOrderId());
+                    eventId, consumerName, command.orderId());
             return;
         }
 
-        if (message.getItems() != null) {
-            for (OrderItemMessage item : message.getItems()) {
-                if ("PET".equals(item.getItemType())) {
-                    log.info("Confirming pet sold - petId: {}", item.getItemId());
-                    petReservationService.confirmPetSold(item.getItemId());
+        if (command.items() != null) {
+            for (OrderItemCommand item : command.items()) {
+                if ("PET".equals(item.itemType())) {
+                    log.info("Confirming pet sold - petId: {}", item.itemId());
+                    petReservationService.confirmPetSold(item.itemId());
                 }
             }
         }
 
         // Confirm reservations for this order
-        if (message.getOrderId() != null) {
-            reservationRepository.findByOrderId(message.getOrderId()).forEach(r -> {
+        if (command.orderId() != null) {
+            reservationRepository.findByOrderId(command.orderId()).forEach(r -> {
                 r.setStatus(ReservationStatus.CONFIRMED);
                 reservationRepository.save(r);
             });
         }
 
-        ProcessedEventEntity processedEvent = ProcessedEventEntity.builder()
-                .eventId(eventId)
-                .consumerName(consumerName)
-                .eventType(orderConfirmedTopic)
-                .aggregateId(message.getOrderId() != null ? message.getOrderId().toString() : "UNKNOWN")
-                .processedAt(Instant.now())
-                .build();
-        processedEventRepository.save(processedEvent);
-        log.info("Successfully processed and recorded idempotent event {} for confirmed order {}", eventId, message.getOrderId());
+        processedEventRepository.saveProcessedEvent(
+                eventId,
+                consumerName,
+                orderConfirmedTopic,
+                command.orderId() != null ? command.orderId().toString() : "UNKNOWN"
+        );
+        log.info("Successfully processed and recorded idempotent event {} for confirmed order {}", eventId, command.orderId());
     }
 
-    private UUID resolveEventId(UUID eventId, UUID orderId, String eventType) {
-        if (eventId != null) {
-            return eventId;
+    private UUID resolveEventId(UUID explicitEventId, UUID fallbackOrderId, String fallbackTopic) {
+        if (explicitEventId != null) {
+            return explicitEventId;
         }
-        // Fallback deterministic UUID for backward compatibility with legacy messages without eventId
-        String source = (orderId != null ? orderId.toString() : "unknown") + ":" + eventType;
-        return UUID.nameUUIDFromBytes(source.getBytes(StandardCharsets.UTF_8));
+        String fallback = fallbackTopic + ":" + (fallbackOrderId != null ? fallbackOrderId : "unknown");
+        return UUID.nameUUIDFromBytes(fallback.getBytes(StandardCharsets.UTF_8));
     }
 }
-

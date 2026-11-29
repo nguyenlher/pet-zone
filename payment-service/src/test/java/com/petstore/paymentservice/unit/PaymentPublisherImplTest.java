@@ -1,5 +1,6 @@
 package com.petstore.paymentservice.unit;
 
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.UUID;
 
@@ -16,7 +17,7 @@ import org.springframework.test.util.ReflectionTestUtils;
 import com.petstore.paymentservice.domain.model.Payment;
 import com.petstore.paymentservice.domain.model.enums.PaymentMethod;
 import com.petstore.paymentservice.domain.model.enums.PaymentStatus;
-import com.petstore.paymentservice.domain.service.PaymentOutboxService;
+import com.petstore.paymentservice.infra.outbox.PaymentOutboxService;
 import com.petstore.paymentservice.infra.publisher.impl.PaymentPublisherImpl;
 import com.petstore.paymentservice.infra.publisher.message.payment.PaymentSucceededMessage;
 
@@ -49,7 +50,7 @@ class PaymentPublisherImplTest {
                 .id(paymentId)
                 .orderId(orderId)
                 .userId(userId)
-                .amount(150000.0)
+                .amount(BigDecimal.valueOf(150000.0))
                 .status(PaymentStatus.SUCCESS)
                 .paymentMethod(PaymentMethod.VNPAY)
                 .transactionId("VNPAY-TRANS-999")
@@ -66,8 +67,7 @@ class PaymentPublisherImplTest {
                 eq("payment.succeeded"),
                 eq("payment.succeeded"),
                 messageCaptor.capture(),
-                eq(null)
-        );
+                eq(null));
 
         PaymentSucceededMessage sentMessage = messageCaptor.getValue();
         assertNotNull(sentMessage);
@@ -79,4 +79,3 @@ class PaymentPublisherImplTest {
         assertEquals(userId, sentMessage.getUserId());
     }
 }
-

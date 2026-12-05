@@ -213,7 +213,7 @@ export const CategoryClientView: React.FC<CategoryClientViewProps> = ({
     return (
       found || {
         name: 'Sản Phẩm',
-        description: 'Các sản phẩm chất lượng chuẩn an toàn dành cho boss yêu.',
+        description: 'Các sản phẩm chọn lọc, an toàn dành cho thú cưng của bạn.',
       }
     );
   })();
@@ -222,52 +222,52 @@ export const CategoryClientView: React.FC<CategoryClientViewProps> = ({
   const totalItems = paginatedData.totalElements;
 
   return (
-    <main className="min-h-screen bg-white text-black">
+    <main className="min-h-screen bg-[#F8F5F0] text-[#1E1B18]">
       <Navbar />
 
       {/* Header & Breadcrumb */}
       <section className="pt-24 sm:pt-28 pb-8 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto">
         {/* Breadcrumbs */}
-        <nav className="flex items-center gap-2 text-xs text-neutral-400 mb-4 uppercase tracking-wider">
-          <Link href="/" className="hover:text-black transition-colors">
+        <nav className="flex items-center gap-2 text-xs text-[#5C5650] mb-4">
+          <Link href="/" className="hover:text-[#1E1B18] transition-colors">
             Trang Chủ
           </Link>
           <ChevronRight className="w-3.5 h-3.5" />
-          <Link href="/category/all" className="hover:text-black transition-colors">
+          <Link href="/category/all" className="hover:text-[#1E1B18] transition-colors">
             Cửa Hàng
           </Link>
           <ChevronRight className="w-3.5 h-3.5" />
-          <span className="font-bold text-black">
+          <span className="font-semibold text-[#1E1B18]">
             {currentCategoryInfo.name}
           </span>
         </nav>
 
         {/* Title Banner */}
-        <div className="bg-neutral-50 rounded-none p-6 sm:p-10 border border-neutral-200 space-y-6">
+        <div className="bg-[#EFEAE2] rounded-3xl p-6 sm:p-10 border border-[#1E1B18]/10 space-y-6">
           <div className="max-w-3xl space-y-2.5">
-            <div className="inline-flex items-center gap-2 px-2.5 py-1 border border-neutral-200 bg-white text-black text-[10px] font-bold tracking-widest uppercase">
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white text-[#C85A32] text-xs font-semibold shadow-sm">
               <span>{totalItems} Sản phẩm</span>
             </div>
-            <h1 className="text-3xl sm:text-5xl font-extrabold tracking-tight text-black uppercase">
+            <h1 className="text-3xl sm:text-5xl font-extrabold tracking-tight text-[#1E1B18]">
               {currentCategoryInfo.name}
             </h1>
-            <p className="text-neutral-500 text-xs sm:text-sm leading-relaxed max-w-2xl">
+            <p className="text-[#5C5650] text-sm leading-relaxed max-w-2xl">
               {currentCategoryInfo.description}
             </p>
           </div>
 
           {/* Quick Category Switcher Tabs */}
-          <div className="pt-4 border-t border-neutral-200 flex items-center flex-wrap gap-2">
+          <div className="pt-4 border-t border-[#1E1B18]/10 flex items-center flex-wrap gap-2">
             {CATEGORY_TABS.map((tab) => {
               const active = currentSlug === tab.slug;
               return (
                 <Link
                   key={tab.slug}
                   href={`/category/${tab.slug}`}
-                  className={`px-4 py-2 rounded-none text-xs font-bold uppercase tracking-wider transition-colors border ${
+                  className={`inline-flex items-center min-h-[40px] px-4 py-2 rounded-full text-xs font-semibold transition-colors border ${
                     active
-                      ? 'bg-black text-white border-black'
-                      : 'bg-white hover:bg-neutral-100 text-neutral-700 border-neutral-200'
+                      ? 'bg-[#1E1B18] text-white border-[#1E1B18] shadow-sm'
+                      : 'bg-white hover:bg-[#F8F5F0] text-[#5C5650] border-[#1E1B18]/10'
                   }`}
                 >
                   {tab.name}
@@ -278,7 +278,7 @@ export const CategoryClientView: React.FC<CategoryClientViewProps> = ({
 
           {/* Pet Types Switcher (Only for THÚ CƯNG) */}
           {currentSlug === 'thu-cung' && (
-            <div className="pt-3 border-t border-neutral-200 flex items-center flex-wrap gap-2">
+            <div className="pt-3 border-t border-[#1E1B18]/10 flex items-center flex-wrap gap-2">
               {dynamicPetTabs.map((pt) => {
                 const active = isPetTabActive(pt.id, pt.name);
                 return (
@@ -286,10 +286,10 @@ export const CategoryClientView: React.FC<CategoryClientViewProps> = ({
                     key={pt.id}
                     type="button"
                     onClick={() => handlePetTypeChange(pt.id)}
-                    className={`px-4 py-2 rounded-none text-xs font-bold uppercase tracking-wider transition-colors border cursor-pointer ${
+                    className={`min-h-[40px] px-4 py-2 rounded-full text-xs font-semibold transition-colors border cursor-pointer ${
                       active
-                        ? 'bg-black text-white border-black'
-                        : 'bg-white hover:bg-neutral-100 text-neutral-700 border-neutral-200'
+                        ? 'bg-[#C85A32] text-white border-[#C85A32] shadow-sm'
+                        : 'bg-white hover:bg-[#F8F5F0] text-[#5C5650] border-[#1E1B18]/10'
                     }`}
                   >
                     {pt.name}
@@ -307,16 +307,16 @@ export const CategoryClientView: React.FC<CategoryClientViewProps> = ({
         className="pb-24 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto space-y-6 scroll-mt-24"
       >
         {/* Controls Toolbar: Search, Filters, Sorters */}
-        <div className="bg-white rounded-none p-3.5 border border-neutral-200 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+        <div className="bg-white rounded-2xl p-3.5 border border-[#111834]/5 shadow-[0_6px_24px_rgba(17,24,52,0.04)] flex flex-col lg:flex-row lg:items-center justify-between gap-3">
           {/* Search Input with Debounce */}
           <div className="relative flex-1 max-w-md">
-            <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-neutral-400" />
+            <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-[#8E919A]" />
             <input
               type="text"
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
               placeholder="Tìm kiếm sản phẩm..."
-              className="w-full pl-10 pr-9 py-2 bg-neutral-50 border border-neutral-200 text-xs text-black placeholder:text-neutral-400 focus:outline-none focus:border-black rounded-none transition-colors"
+              className="w-full pl-10 pr-9 py-2.5 bg-[#FBF9FA] border border-[#111834]/10 text-xs text-[#1D1F24] placeholder:text-[#8E919A] focus:outline-none focus:border-[#E58A94] rounded-full transition-colors"
             />
             {searchTerm && (
               <button
@@ -324,7 +324,7 @@ export const CategoryClientView: React.FC<CategoryClientViewProps> = ({
                   setSearchTerm('');
                   updateUrl({ q: '', page: 1 });
                 }}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-neutral-400 hover:text-black cursor-pointer"
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-[#8E919A] hover:text-[#111834] cursor-pointer"
                 title="Xóa tìm kiếm"
               >
                 <X className="w-3.5 h-3.5" />
@@ -335,12 +335,12 @@ export const CategoryClientView: React.FC<CategoryClientViewProps> = ({
           {/* Filter Action Buttons */}
           <div className="flex flex-wrap items-center gap-2">
             {/* Price Range Filter */}
-            <div className="flex items-center gap-1.5 bg-neutral-50 px-3 py-2 border border-neutral-200 text-xs rounded-none">
-              <span className="text-neutral-500 font-medium">Giá:</span>
+            <div className="flex items-center gap-1.5 bg-[#FBF9FA] px-3.5 py-2 border border-[#111834]/10 text-xs rounded-full">
+              <span className="text-[#6B6E78] font-medium">Giá:</span>
               <select
                 value={currentPriceRange}
                 onChange={(e) => handlePriceChange(e.target.value)}
-                className="bg-transparent font-bold text-black focus:outline-none cursor-pointer text-xs"
+                className="bg-transparent font-semibold text-[#111834] focus:outline-none cursor-pointer text-xs"
               >
                 {PRICE_RANGES.map((r) => (
                   <option key={r.id} value={r.id}>
@@ -353,22 +353,22 @@ export const CategoryClientView: React.FC<CategoryClientViewProps> = ({
             {/* In-Stock Toggle */}
             <button
               onClick={handleStockToggle}
-              className={`px-3 py-2 text-xs font-bold uppercase tracking-wider transition-colors flex items-center gap-1.5 cursor-pointer border rounded-none ${
+              className={`px-4 py-2 text-xs font-semibold transition-colors flex items-center gap-1.5 cursor-pointer border rounded-full ${
                 currentInStock
-                  ? 'bg-black text-white border-black'
-                  : 'bg-neutral-50 text-neutral-700 border-neutral-200 hover:bg-neutral-100'
+                  ? 'bg-[#111834] text-white border-[#111834]'
+                  : 'bg-[#FBF9FA] text-[#5B5E66] border-[#111834]/10 hover:bg-[#EAE2E4]/50'
               }`}
             >
-              <span>Còn Hàng</span>
+              <span>Còn hàng</span>
             </button>
 
             {/* Sort Dropdown */}
-            <div className="flex items-center gap-1.5 bg-neutral-50 px-3 py-2 border border-neutral-200 text-xs rounded-none">
-              <ArrowUpDown className="w-3.5 h-3.5 text-neutral-400" />
+            <div className="flex items-center gap-1.5 bg-[#FBF9FA] px-3.5 py-2 border border-[#111834]/10 text-xs rounded-full">
+              <ArrowUpDown className="w-3.5 h-3.5 text-[#E58A94]" />
               <select
                 value={currentSort}
                 onChange={(e) => handleSortChange(e.target.value)}
-                className="bg-transparent font-bold text-black focus:outline-none cursor-pointer text-xs"
+                className="bg-transparent font-semibold text-[#111834] focus:outline-none cursor-pointer text-xs"
               >
                 {SORT_OPTIONS.map((s) => (
                   <option key={s.id} value={s.id}>
@@ -382,7 +382,7 @@ export const CategoryClientView: React.FC<CategoryClientViewProps> = ({
             {hasActiveFilters && (
               <button
                 onClick={resetAllFilters}
-                className="px-3 py-2 text-xs font-bold uppercase tracking-wider text-black border border-neutral-200 bg-white hover:bg-neutral-50 transition-colors flex items-center gap-1 cursor-pointer rounded-none"
+                className="px-3.5 py-2 text-xs font-semibold text-[#111834] border border-[#111834]/15 bg-white hover:bg-[#FBF9FA] transition-colors flex items-center gap-1 cursor-pointer rounded-full"
               >
                 <X className="w-3.5 h-3.5" />
                 <span>Đặt lại</span>
@@ -391,8 +391,8 @@ export const CategoryClientView: React.FC<CategoryClientViewProps> = ({
 
             {/* Server Transit Loading Indicator */}
             {isPending && (
-              <div className="flex items-center gap-1.5 px-2.5 py-1 text-xs text-neutral-400">
-                <Loader2 className="w-3.5 h-3.5 animate-spin text-black" />
+              <div className="flex items-center gap-1.5 px-2.5 py-1 text-xs text-[#6B6E78]">
+                <Loader2 className="w-3.5 h-3.5 animate-spin text-[#E58A94]" />
                 <span>Đang tải...</span>
               </div>
             )}
@@ -401,28 +401,42 @@ export const CategoryClientView: React.FC<CategoryClientViewProps> = ({
 
         {/* Product Grid or Empty State */}
         {paginatedData.items.length === 0 ? (
-          <div className="bg-white border border-neutral-200 p-12 text-center flex flex-col items-center justify-center space-y-4 rounded-none">
-            <div className="space-y-1">
-              <h3 className="text-sm font-bold text-black uppercase tracking-wider">
-                Không tìm thấy sản phẩm
+          <div className="bg-white border border-[#1E1B18]/10 p-10 sm:p-12 text-center flex flex-col items-center justify-center space-y-5 rounded-3xl shadow-sm">
+            <div className="space-y-1.5">
+              <h3 className="text-lg font-bold text-[#1E1B18]">
+                Chưa tìm thấy sản phẩm phù hợp
               </h3>
-              <p className="text-xs text-neutral-500 max-w-sm mx-auto">
-                Không có sản phẩm nào khớp với tiêu chí tìm kiếm hoặc bộ lọc hiện tại của bạn.
+              <p className="text-sm text-[#5C5650] max-w-md mx-auto">
+                Hãy thử xóa bớt bộ lọc, đổi từ khóa tìm kiếm hoặc khám phá nhanh các danh mục phổ biến bên dưới.
               </p>
             </div>
-            {hasActiveFilters && (
-              <button
-                onClick={resetAllFilters}
-                className="px-6 py-2.5 bg-black text-white text-xs font-bold uppercase tracking-wider hover:bg-neutral-800 transition-colors cursor-pointer rounded-none"
+            <div className="flex flex-wrap items-center justify-center gap-2.5">
+              {hasActiveFilters && (
+                <button
+                  onClick={resetAllFilters}
+                  className="min-h-[44px] px-6 py-2.5 bg-[#C85A32] text-white text-sm font-semibold hover:bg-[#A94724] transition-colors cursor-pointer rounded-full"
+                >
+                  Đặt lại bộ lọc
+                </button>
+              )}
+              <Link
+                href="/category/thu-cung"
+                className="inline-flex items-center min-h-[44px] px-5 py-2.5 border border-[#1E1B18]/15 bg-[#F8F5F0] hover:bg-[#EFEAE2] text-[#1E1B18] text-sm font-semibold rounded-full transition-colors"
               >
-                Khôi phục bộ lọc
-              </button>
-            )}
+                Xem thú cưng
+              </Link>
+              <Link
+                href="/category/thuc-an"
+                className="inline-flex items-center min-h-[44px] px-5 py-2.5 border border-[#1E1B18]/15 bg-[#F8F5F0] hover:bg-[#EFEAE2] text-[#1E1B18] text-sm font-semibold rounded-full transition-colors"
+              >
+                Xem thức ăn
+              </Link>
+            </div>
           </div>
         ) : (
           <motion.div
             layout
-            className={`grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 transition-opacity duration-200 ${
+            className={`grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 transition-opacity duration-200 ${
               isPending ? 'opacity-60' : 'opacity-100'
             }`}
           >
@@ -445,12 +459,12 @@ export const CategoryClientView: React.FC<CategoryClientViewProps> = ({
 
         {/* Pagination Controls */}
         {totalPages > 1 && (
-          <div className="mt-12 flex items-center justify-center gap-1.5">
+          <div className="mt-12 flex items-center justify-center gap-2">
             {/* Previous Page Button */}
             <button
               onClick={() => handlePageChange(currentPage - 1)}
               disabled={currentPage <= 1 || isPending}
-              className="w-9 h-9 rounded-none border border-neutral-200 bg-white flex items-center justify-center text-black hover:bg-neutral-50 disabled:opacity-30 disabled:pointer-events-none transition-colors cursor-pointer"
+              className="w-11 h-11 rounded-full border border-[#1E1B18]/15 bg-white flex items-center justify-center text-[#1E1B18] hover:bg-[#EFEAE2] disabled:opacity-30 disabled:pointer-events-none transition-colors cursor-pointer"
               aria-label="Trang trước"
             >
               <ChevronLeft className="w-4 h-4" />
@@ -466,10 +480,10 @@ export const CategoryClientView: React.FC<CategoryClientViewProps> = ({
                     key={pageNum}
                     onClick={() => handlePageChange(pageNum)}
                     disabled={isPending}
-                    className={`w-9 h-9 rounded-none text-xs font-bold transition-colors cursor-pointer border ${
+                    className={`w-11 h-11 rounded-full text-sm font-bold transition-colors cursor-pointer border ${
                       isActive
-                        ? 'bg-black text-white border-black'
-                        : 'bg-white text-black hover:bg-neutral-50 border-neutral-200'
+                        ? 'bg-[#1E1B18] text-white border-[#1E1B18] shadow-sm'
+                        : 'bg-white text-[#5C5650] hover:bg-[#EFEAE2] border-[#1E1B18]/15'
                     }`}
                   >
                     {pageNum}
@@ -482,7 +496,7 @@ export const CategoryClientView: React.FC<CategoryClientViewProps> = ({
             <button
               onClick={() => handlePageChange(currentPage + 1)}
               disabled={currentPage >= totalPages || isPending}
-              className="w-9 h-9 rounded-none border border-neutral-200 bg-white flex items-center justify-center text-black hover:bg-neutral-50 disabled:opacity-30 disabled:pointer-events-none transition-colors cursor-pointer"
+              className="w-11 h-11 rounded-full border border-[#1E1B18]/15 bg-white flex items-center justify-center text-[#1E1B18] hover:bg-[#EFEAE2] disabled:opacity-30 disabled:pointer-events-none transition-colors cursor-pointer"
               aria-label="Trang tiếp"
             >
               <ChevronRight className="w-4 h-4" />

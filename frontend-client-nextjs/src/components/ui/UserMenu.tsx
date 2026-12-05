@@ -45,25 +45,25 @@ export const UserMenu: React.FC = () => {
         // Authenticated User Avatar Button
         <button
           onClick={() => setIsOpen(!isOpen)}
-          className="flex items-center gap-2 px-3 py-1.5 border border-neutral-200 bg-white hover:bg-neutral-50 text-black text-xs font-semibold rounded-none transition-colors cursor-pointer"
+          className="flex items-center gap-2 px-3.5 py-1.5 border border-[#111834]/15 bg-white/80 hover:bg-white text-[#111834] text-xs font-semibold rounded-full transition-colors cursor-pointer"
           aria-label="Menu tài khoản"
         >
           {user.image ? (
             <img
               src={user.image}
               alt={user.name || 'User'}
-              className="w-5 h-5 rounded-none object-cover border border-neutral-200"
+              className="w-5 h-5 rounded-full object-cover border border-[#111834]/10"
             />
           ) : (
-            <div className="w-5 h-5 bg-black text-white flex items-center justify-center text-[10px] font-bold uppercase rounded-none">
+            <div className="w-5 h-5 bg-[#111834] text-white flex items-center justify-center text-[10px] font-bold uppercase rounded-full">
               {user.name ? user.name.charAt(0) : 'U'}
             </div>
           )}
-          <span className="text-xs font-semibold text-black hidden sm:inline max-w-[100px] truncate">
+          <span className="text-xs font-semibold text-[#111834] hidden sm:inline max-w-[100px] truncate">
             {user.name || 'Tài khoản'}
           </span>
           <ChevronDown
-            className={`w-3.5 h-3.5 text-neutral-500 transition-transform hidden sm:inline ${
+            className={`w-3.5 h-3.5 text-[#6B6E78] transition-transform hidden sm:inline ${
               isOpen ? 'rotate-180' : ''
             }`}
           />
@@ -72,13 +72,13 @@ export const UserMenu: React.FC = () => {
         // Unauthenticated User Button
         <button
           onClick={() => setIsOpen(!isOpen)}
-          className="flex items-center gap-2 px-3 py-2 border border-neutral-200 bg-white hover:bg-neutral-50 text-black text-xs font-bold uppercase tracking-wider rounded-none transition-colors cursor-pointer"
+          className="flex items-center gap-2 px-4 py-2 border border-[#111834]/20 bg-transparent hover:bg-white/80 text-[#111834] text-xs font-semibold rounded-full transition-colors cursor-pointer"
           aria-label="Tài khoản & Đăng nhập"
         >
           <User className="w-3.5 h-3.5" />
-          <span className="text-xs font-bold uppercase tracking-wider hidden sm:inline">Tài Khoản</span>
+          <span className="text-xs font-semibold hidden sm:inline">Tài khoản</span>
           <ChevronDown
-            className={`w-3 h-3 text-neutral-400 transition-transform ${
+            className={`w-3 h-3 text-[#6B6E78] transition-transform ${
               isOpen ? 'rotate-180' : ''
             }`}
           />
@@ -89,65 +89,56 @@ export const UserMenu: React.FC = () => {
       <AnimatePresence>
         {isOpen && (
           <motion.div
-            initial={{ opacity: 0, y: 4 }}
+            initial={{ opacity: 0, y: 6 }}
             animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: 4 }}
+            exit={{ opacity: 0, y: 6 }}
             transition={{ duration: 0.15, ease: 'easeOut' }}
-            className="absolute right-0 mt-1 w-60 bg-white border border-neutral-200 shadow-xl p-0 z-50 rounded-none text-neutral-800"
+            className="absolute right-0 mt-2 w-60 bg-white border border-[#111834]/10 shadow-[0_14px_34px_rgba(17,24,52,0.1)] p-0 z-50 rounded-2xl overflow-hidden text-[#1D1F24]"
           >
             {status === 'authenticated' && user ? (
               // Authenticated Dropdown Menu
               <div>
                 {/* User Header */}
-                <div className="p-3.5 bg-neutral-50 border-b border-neutral-100 flex items-center gap-2.5">
+                <div className="p-3.5 bg-[#FBF9FA] border-b border-[#111834]/5 flex items-center gap-2.5">
                   {user.image ? (
                     <img
                       src={user.image}
                       alt="Avatar"
-                      className="w-8 h-8 rounded-none object-cover border border-neutral-200"
+                      className="w-8 h-8 rounded-full object-cover border border-[#111834]/10"
                     />
                   ) : (
-                    <div className="w-8 h-8 bg-black text-white flex items-center justify-center font-bold text-xs rounded-none">
+                    <div className="w-8 h-8 bg-[#111834] text-white flex items-center justify-center font-bold text-xs rounded-full">
                       {user.name ? user.name.charAt(0) : 'P'}
                     </div>
                   )}
                   <div className="flex-1 overflow-hidden">
-                    <p className="font-bold text-black text-xs truncate">
+                    <p className="font-bold text-[#1D1F24] text-xs truncate">
                       {user.name || 'Thành viên'}
                     </p>
-                    <p className="text-[11px] text-neutral-500 truncate">{user.email}</p>
+                    <p className="text-[11px] text-[#6B6E78] truncate">{user.email}</p>
                   </div>
                 </div>
 
-                <div className="py-1">
+                <div className="py-1.5">
                   <Link
                     href="/account/orders"
                     onClick={() => setIsOpen(false)}
-                    className="flex items-center gap-2.5 px-3.5 py-2 text-xs font-medium text-neutral-700 hover:text-black hover:bg-neutral-50 transition-colors"
+                    className="flex items-center gap-2.5 min-h-[44px] px-3.5 py-2 text-xs font-medium text-[#5C5650] hover:text-[#1E1B18] hover:bg-[#F8F5F0] transition-colors"
                   >
-                    <ShoppingBag className="w-3.5 h-3.5 text-neutral-400" />
+                    <ShoppingBag className="w-3.5 h-3.5 text-[#C85A32]" />
                     <span>Đơn hàng của tôi</span>
-                  </Link>
-
-                  <Link
-                    href="/category/all"
-                    onClick={() => setIsOpen(false)}
-                    className="flex items-center gap-2.5 px-3.5 py-2 text-xs font-medium text-neutral-700 hover:text-black hover:bg-neutral-50 transition-colors"
-                  >
-                    <Heart className="w-3.5 h-3.5 text-neutral-400" />
-                    <span>Danh sách yêu thích</span>
                   </Link>
                 </div>
 
-                <div className="border-t border-neutral-100 py-1">
+                <div className="border-t border-[#111834]/5 py-1.5">
                   <button
                     onClick={() => {
                       setIsOpen(false);
                       signOut({ callbackUrl: '/' });
                     }}
-                    className="w-full flex items-center gap-2.5 px-3.5 py-2 text-xs font-semibold text-neutral-700 hover:text-black hover:bg-neutral-50 transition-colors cursor-pointer text-left"
+                    className="w-full flex items-center gap-2.5 px-3.5 py-2 text-xs font-semibold text-[#5B5E66] hover:text-[#111834] hover:bg-[#FBF9FA] transition-colors cursor-pointer text-left"
                   >
-                    <LogOut className="w-3.5 h-3.5 text-neutral-400" />
+                    <LogOut className="w-3.5 h-3.5 text-[#6B6E78]" />
                     <span>Đăng xuất</span>
                   </button>
                 </div>
@@ -158,7 +149,7 @@ export const UserMenu: React.FC = () => {
                 <Link
                   href="/auth/signin"
                   onClick={() => setIsOpen(false)}
-                  className="w-full flex items-center justify-center gap-2 py-2.5 bg-black text-white text-xs font-bold uppercase tracking-wider hover:bg-neutral-800 transition-colors rounded-none"
+                  className="w-full flex items-center justify-center gap-2 py-2.5 bg-[#111834] text-white text-xs font-semibold hover:bg-[#1c264f] transition-colors rounded-full"
                 >
                   <LogIn className="w-3.5 h-3.5" />
                   <span>Đăng Nhập</span>
@@ -167,19 +158,19 @@ export const UserMenu: React.FC = () => {
                 <Link
                   href="/auth/register"
                   onClick={() => setIsOpen(false)}
-                  className="w-full flex items-center justify-center gap-2 py-2 border border-neutral-200 text-black text-xs font-bold uppercase tracking-wider hover:bg-neutral-50 transition-colors rounded-none"
+                  className="w-full flex items-center justify-center gap-2 py-2 border border-[#111834]/15 text-[#111834] text-xs font-semibold hover:bg-[#FBF9FA] transition-colors rounded-full"
                 >
-                  <UserPlus className="w-3.5 h-3.5 text-neutral-500" />
+                  <UserPlus className="w-3.5 h-3.5 text-[#E58A94]" />
                   <span>Đăng Ký</span>
                 </Link>
 
-                <div className="border-t border-neutral-100 pt-2 mt-2">
+                <div className="border-t border-[#111834]/5 pt-2 mt-2">
                   <Link
                     href="/order/lookup"
                     onClick={() => setIsOpen(false)}
-                    className="flex items-center gap-2 px-1 py-1.5 text-xs font-medium text-neutral-500 hover:text-black transition-colors"
+                    className="flex items-center gap-2 px-1 py-1.5 text-xs font-medium text-[#6B6E78] hover:text-[#111834] transition-colors"
                   >
-                    <ShoppingBag className="w-3.5 h-3.5 text-neutral-400" />
+                    <ShoppingBag className="w-3.5 h-3.5 text-[#E58A94]" />
                     <span>Tra cứu đơn hàng (khách)</span>
                   </Link>
                 </div>

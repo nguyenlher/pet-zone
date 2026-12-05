@@ -10,7 +10,7 @@ export const STORE_CATEGORIES: Category[] = [
     icon: 'Dog',
     bgColor: 'bg-[#FBECE6] hover:bg-[#F8DEC5]',
     accentColor: '#E65C38',
-    image: 'https://images.unsplash.com/photo-1543466835-00a7907e9de1?w=600&auto=format&fit=crop&q=80',
+    image: '/images/categories/thu-cung.jpg',
   },
   {
     id: 'cat-thuc-an',
@@ -21,7 +21,7 @@ export const STORE_CATEGORIES: Category[] = [
     icon: 'Utensils',
     bgColor: 'bg-[#F4F1EA] hover:bg-[#EAE4D7]',
     accentColor: '#8C7A60',
-    image: 'https://images.unsplash.com/photo-1589924691995-400dc9ecc119?w=600&auto=format&fit=crop&q=80',
+    image: '/images/categories/thuc-an.jpg',
   },
   {
     id: 'cat-quan-ao',
@@ -32,7 +32,7 @@ export const STORE_CATEGORIES: Category[] = [
     icon: 'Sparkles',
     bgColor: 'bg-[#F2EEF9] hover:bg-[#E5DDF5]',
     accentColor: '#7A62A8',
-    image: 'https://images.unsplash.com/photo-1576201836106-db1758fd1c97?w=600&auto=format&fit=crop&q=80',
+    image: '/images/categories/quan-ao.jpg',
   },
   {
     id: 'cat-nha-chuong',
@@ -43,7 +43,7 @@ export const STORE_CATEGORIES: Category[] = [
     icon: 'Home',
     bgColor: 'bg-[#F7F2EB] hover:bg-[#EEE5D8]',
     accentColor: '#A68256',
-    image: 'https://images.unsplash.com/photo-1541599540903-216a46ca1dc0?w=600&auto=format&fit=crop&q=80',
+    image: '/images/categories/nha-chuong.jpg',
   },
   {
     id: 'cat-phu-kien',
@@ -54,6 +54,6 @@ export const STORE_CATEGORIES: Category[] = [
     icon: 'Package',
     bgColor: 'bg-[#EBF3ED] hover:bg-[#DCECE0]',
     accentColor: '#4A7C59',
-    image: 'https://images.unsplash.com/photo-1601758228041-f3b2795255f1?w=600&auto=format&fit=crop&q=80',
+    image: '/images/categories/phu-kien.jpg',
   },
 ];

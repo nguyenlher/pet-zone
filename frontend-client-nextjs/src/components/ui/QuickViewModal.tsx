@@ -3,7 +3,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import dynamic from 'next/dynamic';
 import { motion, AnimatePresence } from 'framer-motion';
-import { X, Star, Plus, Minus, Check, Box, Image as ImageIcon } from 'lucide-react';
+import { X, Star, Plus, Minus, Check, Box, Image as ImageIcon, ShieldCheck } from 'lucide-react';
 import { useCart } from '../../context/CartContext';
 import { PET_3D_MODELS } from '@/constants/pet3dModels';
 import { isPetItem } from '@/types';
@@ -14,10 +14,10 @@ const QuickView3DViewer = dynamic(
   {
     ssr: false,
     loading: () => (
-      <div className="w-full h-full min-h-[300px] sm:min-h-[360px] flex flex-col items-center justify-center bg-neutral-100 text-neutral-500 font-mono text-xs p-6 text-center">
-        <div className="w-5 h-5 border-2 border-black border-t-transparent animate-spin mb-3" />
-        <span className="uppercase tracking-wider">Đang nạp mô hình 3D...</span>
-        <span className="text-[10px] text-neutral-400 mt-1 font-mono">Tối ưu hóa đồ họa WebGL</span>
+      <div className="w-full h-full min-h-[300px] sm:min-h-[360px] flex flex-col items-center justify-center bg-[#EFEAE2] text-[#5C5650] text-xs p-6 text-center rounded-2xl">
+        <div className="w-6 h-6 border-2 border-[#C85A32] border-t-transparent rounded-full animate-spin mb-3" />
+        <span className="font-semibold text-[#1E1B18]">Đang nạp mô hình 3D...</span>
+        <span className="text-xs text-[#5C5650] mt-1">Tối ưu hóa đồ họa WebGL</span>
       </div>
     ),
   }
@@ -110,17 +110,15 @@ export const QuickViewModal: React.FC = () => {
   const selectedColorObj = quickViewProduct?.colors?.find((c) => c.name === currentColor);
   const currentColorHex = selectedColorObj?.hex || '#171717';
 
-  // Slideshow auto-advance: only for image list, NEVER auto-advance in 3D mode
+  // Close modal with Escape key
   useEffect(() => {
-    if (!quickViewProduct || viewMode !== 'image' || isHoveredOnImage || images.length <= 1) {
-      return;
-    }
-    const timer = setInterval(() => {
-      setActiveImageIndex((prev) => (prev + 1) % images.length);
-    }, 3200);
-
-    return () => clearInterval(timer);
-  }, [quickViewProduct, viewMode, isHoveredOnImage, images.length]);
+    if (!quickViewProduct) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setQuickViewProduct(null);
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [quickViewProduct, setQuickViewProduct]);
 
   const handleAdd = () => {
     if (!quickViewProduct) return;
@@ -163,32 +161,34 @@ export const QuickViewModal: React.FC = () => {
           animate={{ scale: 1, opacity: 1, y: 0 }}
           exit={{ scale: 0.98, opacity: 0, y: 10 }}
           transition={{ duration: 0.18, ease: 'easeOut' }}
-          className="relative w-full max-w-3xl bg-white rounded-none shadow-2xl overflow-hidden z-10 border border-neutral-200"
+          role="dialog"
+          aria-modal="true"
+          aria-label={displayName || 'Chi tiết sản phẩm'}
+          className="relative w-full max-w-3xl bg-white rounded-3xl shadow-[0_20px_48px_rgba(30,27,24,0.14)] overflow-hidden z-10 border border-[#1E1B18]/10"
         >
           {/* Close button */}
           <button
             type="button"
             onClick={() => setQuickViewProduct(null)}
-            className="absolute top-3 right-3 z-30 w-8 h-8 rounded-none bg-white border border-neutral-200 hover:bg-neutral-100 flex items-center justify-center transition-colors cursor-pointer"
+            className="absolute top-4 right-4 z-30 w-11 h-11 rounded-full bg-white border border-[#1E1B18]/10 hover:bg-[#EFEAE2] flex items-center justify-center transition-colors cursor-pointer shadow-sm"
             title="Đóng cửa sổ"
+            aria-label="Đóng cửa sổ"
           >
-            <X className="w-4 h-4 text-black" />
+            <X className="w-4 h-4 text-[#1E1B18]" />
           </button>
 
           <div className="grid grid-cols-1 md:grid-cols-2">
             {/* Left Media Viewport */}
-            <div className="p-6 bg-neutral-50 flex flex-col justify-between border-b md:border-b-0 md:border-r border-neutral-200">
+            <div className="p-6 bg-[#F8F5F0] flex flex-col justify-between border-b md:border-b-0 md:border-r border-[#1E1B18]/10">
               {/* Media Switcher Tab: Shows 2 tabs for pets, single tab for other products */}
-              <div className="flex border border-neutral-200 bg-white mb-4">
+              <div className="flex rounded-full p-1 bg-[#EFEAE2] mb-4">
                 <button
                   type="button"
                   onClick={() => setViewMode('image')}
-                  className={`flex-1 py-2 text-[11px] font-bold uppercase tracking-wider transition-colors flex items-center justify-center gap-1.5 cursor-pointer ${
-                    isPet ? 'border-r border-neutral-200' : ''
-                  } ${
+                  className={`flex-1 min-h-[40px] py-2 text-xs font-semibold rounded-full transition-colors flex items-center justify-center gap-1.5 cursor-pointer ${
                     viewMode === 'image'
-                      ? 'bg-black text-white'
-                      : 'bg-white text-neutral-600 hover:text-black'
+                      ? 'bg-[#1E1B18] text-white shadow-sm'
+                      : 'bg-transparent text-[#5C5650] hover:text-[#1E1B18]'
                   }`}
                 >
                   <ImageIcon className="w-3.5 h-3.5" />
@@ -198,10 +198,10 @@ export const QuickViewModal: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => setViewMode('3d')}
-                    className={`flex-1 py-2 text-[11px] font-bold uppercase tracking-wider transition-colors flex items-center justify-center gap-1.5 cursor-pointer ${
+                    className={`flex-1 min-h-[40px] py-2 text-xs font-semibold rounded-full transition-colors flex items-center justify-center gap-1.5 cursor-pointer ${
                       viewMode === '3d'
-                        ? 'bg-black text-white'
-                        : 'bg-white text-neutral-600 hover:text-black'
+                        ? 'bg-[#C85A32] text-white shadow-sm'
+                        : 'bg-transparent text-[#5C5650] hover:text-[#1E1B18]'
                     }`}
                   >
                     <Box className="w-3.5 h-3.5" />
@@ -218,20 +218,20 @@ export const QuickViewModal: React.FC = () => {
                   className="flex flex-col justify-between flex-1"
                 >
                   <div>
-                    <div className="relative aspect-square rounded-none overflow-hidden bg-white border border-neutral-200">
+                    <div className="relative aspect-square rounded-2xl overflow-hidden bg-white border border-[#111834]/5 shadow-sm">
                       <img
                         src={images[activeImageIndex]}
                         alt={displayName || quickViewProduct.name}
                         className="w-full h-full object-cover transition-opacity duration-300"
                       />
                       {images.length > 1 && (
-                        <div className="absolute bottom-2 right-2 px-2 py-0.5 bg-black/75 text-white text-[10px] font-mono uppercase tracking-wider">
+                        <div className="absolute bottom-3 right-3 px-2.5 py-0.5 rounded-full bg-[#111834]/75 text-white text-[11px] font-mono">
                           {activeImageIndex + 1} / {images.length}
                         </div>
                       )}
                     </div>
 
-                    {/* Image Navigation Dots: click to switch image (always shown, even if 1 image) */}
+                    {/* Image Navigation Dots */}
                     <div className="flex items-center justify-center gap-1.5 mt-2.5">
                       {(images.length > 0 ? images : [quickViewProduct.image]).map((_, dotIdx) => (
                         <button
@@ -244,8 +244,8 @@ export const QuickViewModal: React.FC = () => {
                           <span
                             className={`block rounded-full transition-all ${
                               activeImageIndex === dotIdx
-                                ? 'w-1.5 h-1.5 bg-black scale-110'
-                                : 'w-1.5 h-1.5 bg-neutral-300 hover:bg-neutral-500'
+                                ? 'w-2 h-2 bg-[#E58A94] scale-110'
+                                : 'w-1.5 h-1.5 bg-[#111834]/20 hover:bg-[#111834]/40'
                             }`}
                           />
                         </button>
@@ -253,7 +253,7 @@ export const QuickViewModal: React.FC = () => {
                     </div>
                   </div>
 
-                  {/* Image Thumbnails with Outer Selection Frame & Dimming */}
+                  {/* Image Thumbnails */}
                   <div className="flex items-center gap-2.5 mt-4">
                     {images.map((img, i) => {
                       const isSelected = activeImageIndex === i;
@@ -265,24 +265,21 @@ export const QuickViewModal: React.FC = () => {
                             setViewMode('image');
                             setActiveImageIndex(i);
                           }}
-                          className={`relative w-14 h-14 p-0.5 rounded-none transition-all cursor-pointer ${
+                          className={`relative w-14 h-14 p-0.5 rounded-xl transition-all cursor-pointer overflow-hidden ${
                             isSelected
-                              ? 'border-2 border-black bg-white ring-1 ring-black/10'
-                              : 'border border-neutral-200 bg-neutral-100 hover:border-neutral-300'
+                              ? 'border-2 border-[#E58A94] bg-white shadow-sm'
+                              : 'border border-[#111834]/10 bg-white/70 hover:border-[#111834]/30'
                           }`}
                           title={`Ảnh ${i + 1}`}
                         >
-                          <div className="w-full h-full overflow-hidden relative">
+                          <div className="w-full h-full overflow-hidden relative rounded-lg">
                             <img
                               src={img}
                               alt="thumb"
                               className={`w-full h-full object-cover transition-opacity duration-200 ${
-                                isSelected ? 'opacity-100' : 'opacity-40'
+                                isSelected ? 'opacity-100' : 'opacity-45'
                               }`}
                             />
-                            {!isSelected && (
-                              <div className="absolute inset-0 bg-black/15 pointer-events-none" />
-                            )}
                           </div>
                         </button>
                       );
@@ -291,7 +288,7 @@ export const QuickViewModal: React.FC = () => {
                 </div>
               ) : (
                 <div className="flex flex-col justify-between flex-1">
-                  <div className="relative aspect-square rounded-none overflow-hidden bg-white border border-neutral-200">
+                  <div className="relative aspect-square rounded-2xl overflow-hidden bg-white border border-[#111834]/5 shadow-sm">
                     <QuickView3DViewer
                       modelUrl={resolvedModelUrl}
                       isPet={isPet}
@@ -301,12 +298,12 @@ export const QuickViewModal: React.FC = () => {
                   </div>
 
                   {/* 3D Gesture info */}
-                  <div className="mt-4 font-mono text-xs">
-                    <div className="p-2.5 border border-neutral-200 bg-white flex items-center justify-between">
-                      <span className="text-[10px] text-neutral-400 uppercase font-bold tracking-wider">
+                  <div className="mt-4 text-xs">
+                    <div className="p-3 rounded-xl border border-[#111834]/10 bg-white flex items-center justify-between">
+                      <span className="text-[11px] text-[#6B6E78] font-medium">
                         Thao tác
                       </span>
-                      <span className="text-black font-semibold text-[11px]">
+                      <span className="text-[#111834] font-semibold text-xs">
                         Xoay 360° & Thu phóng
                       </span>
                     </div>
@@ -318,52 +315,59 @@ export const QuickViewModal: React.FC = () => {
             {/* Right Product Details */}
             <div className="p-6 sm:p-8 flex flex-col justify-between space-y-5">
               <div>
-                <span className="text-[10px] font-mono font-bold text-neutral-400 uppercase tracking-widest">
+                <span className="inline-block text-xs font-semibold text-[#C85A32]">
                   {quickViewProduct.category}
                 </span>
 
-                <h2 className={`text-xl font-bold text-black tracking-wide mt-1 ${isPet ? '' : 'uppercase'}`}>
+                <h2 className="text-2xl font-bold text-[#1E1B18] tracking-tight mt-1">
                   {displayName}
                 </h2>
 
                 <div className="flex items-center gap-2 mt-2">
-                  <div className="flex items-center text-neutral-700 font-semibold text-xs">
-                    <Star className="w-3.5 h-3.5 fill-neutral-400 text-neutral-400 mr-1" />
+                  <div className="flex items-center text-[#1E1B18] font-semibold text-xs">
+                    <Star className="w-3.5 h-3.5 fill-[#E59E2A] text-[#E59E2A] mr-1" />
                     {quickViewProduct.rating}
                   </div>
-                  <span className="text-xs text-neutral-400 font-mono">
+                  <span className="text-xs text-[#5C5650]">
                     ({quickViewProduct.reviewsCount} đánh giá)
                   </span>
                 </div>
 
-                <div className="text-xl font-bold font-mono text-black tracking-tight mt-3">
+                <div className="text-2xl font-extrabold text-[#1E1B18] tracking-tight mt-3">
                   {formattedPrice}
                 </div>
 
-                <p className="text-neutral-600 text-xs mt-3 leading-relaxed">
+                {isPet && (
+                  <div className="mt-3 p-3 rounded-xl bg-[#2F6B4F]/10 border border-[#2F6B4F]/20 flex items-center gap-2 text-xs font-medium text-[#2F6B4F]">
+                    <ShieldCheck className="w-4 h-4 shrink-0" />
+                    <span>Có sổ tiêm phòng đầy đủ &amp; bảo hành sức khỏe 7 ngày.</span>
+                  </div>
+                )}
+
+                <p className="text-[#5C5650] text-sm mt-3 leading-relaxed">
                   {quickViewProduct.description}
                 </p>
 
                 {/* Colors */}
                 {quickViewProduct.colors && (
                   <div className="mt-4">
-                    <span className="text-xs font-bold uppercase tracking-wider text-black block mb-2">
+                    <span className="text-xs font-semibold text-[#1D1F24] block mb-2">
                       Phiên bản màu:
                     </span>
-                    <div className="flex items-center gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
                       {quickViewProduct.colors.map((c) => (
                         <button
                           key={c.name}
                           type="button"
                           onClick={() => setSelectedColor(c.name)}
-                          className={`px-3 py-1.5 rounded-none text-xs font-medium border flex items-center gap-2 cursor-pointer transition-colors ${
+                          className={`px-3.5 py-1.5 rounded-full text-xs font-medium border flex items-center gap-2 cursor-pointer transition-colors ${
                             currentColor === c.name
-                              ? 'border-black bg-black text-white'
-                              : 'border-neutral-200 bg-white text-neutral-700 hover:border-black'
+                              ? 'border-[#111834] bg-[#111834] text-white'
+                              : 'border-[#111834]/15 bg-white text-[#5B5E66] hover:border-[#111834]/40'
                           }`}
                         >
                           <span
-                            className="w-2.5 h-2.5 rounded-none border border-neutral-300"
+                            className="w-2.5 h-2.5 rounded-full border border-black/15"
                             style={{ backgroundColor: c.hex }}
                           />
                           {c.name}
@@ -375,13 +379,13 @@ export const QuickViewModal: React.FC = () => {
 
                 {/* Specs */}
                 {quickViewProduct.specs && (
-                  <div className="mt-4 pt-4 border-t border-neutral-100 grid grid-cols-2 gap-2 text-xs">
+                  <div className="mt-4 pt-4 border-t border-[#111834]/5 grid grid-cols-2 gap-2 text-xs">
                     {Object.entries(quickViewProduct.specs).map(([k, v]) => (
-                      <div key={k} className="p-2 bg-neutral-50 border border-neutral-100 rounded-none">
-                        <span className="text-neutral-400 block text-[9px] uppercase font-mono font-bold tracking-wider">
+                      <div key={k} className="p-2.5 bg-[#FBF9FA] border border-[#111834]/5 rounded-xl">
+                        <span className="text-[#6B6E78] block text-[10px] font-medium">
                           {k}
                         </span>
-                        <span className="text-black font-semibold">{v}</span>
+                        <span className="text-[#1D1F24] font-semibold">{v}</span>
                       </div>
                     ))}
                   </div>
@@ -389,21 +393,21 @@ export const QuickViewModal: React.FC = () => {
               </div>
 
               {/* Action Buttons */}
-              <div className="pt-4 border-t border-neutral-100 flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+              <div className="pt-4 border-t border-[#111834]/5 flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
                 {/* Qty */}
                 <div className="flex flex-col gap-1">
                   <div
-                    className={`flex items-center border rounded-none px-2 py-1.5 self-start ${
+                    className={`flex items-center border rounded-full px-2 py-1.5 self-start ${
                       isPet
-                        ? 'border-neutral-200 bg-neutral-100 opacity-80 cursor-not-allowed'
-                        : 'border-neutral-200 bg-white'
+                        ? 'border-[#111834]/10 bg-[#FBF9FA] opacity-80 cursor-not-allowed'
+                        : 'border-[#111834]/15 bg-white'
                     }`}
                   >
                     <button
                       type="button"
                       disabled={isPet || quantity <= 1}
                       onClick={() => !isPet && setQuantity((q) => Math.max(1, q - 1))}
-                      className="p-1 text-neutral-500 hover:text-black disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer"
+                      className="p-1 text-[#6B6E78] hover:text-[#111834] disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer"
                       title={
                         isPet
                           ? 'Mỗi thú cưng là một cá thể độc lập duy nhất (Số lượng: 1)'
@@ -412,12 +416,12 @@ export const QuickViewModal: React.FC = () => {
                     >
                       <Minus className="w-3.5 h-3.5" />
                     </button>
-                    <span className="px-3 text-xs font-bold font-mono text-black">{quantity}</span>
+                    <span className="px-3 text-xs font-bold font-mono text-[#111834]">{quantity}</span>
                     <button
                       type="button"
                       disabled={isPet}
                       onClick={() => !isPet && setQuantity((q) => q + 1)}
-                      className="p-1 text-neutral-500 hover:text-black disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer"
+                      className="p-1 text-[#6B6E78] hover:text-[#111834] disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer"
                       title={
                         isPet
                           ? 'Mỗi thú cưng là một cá thể độc lập duy nhất (Số lượng: 1)'
@@ -433,21 +437,21 @@ export const QuickViewModal: React.FC = () => {
                 <button
                   type="button"
                   onClick={handleAdd}
-                  className={`flex-1 py-3.5 px-6 rounded-none font-bold text-xs uppercase tracking-widest flex items-center justify-center gap-2 transition-colors cursor-pointer ${
+                  className={`flex-1 min-h-[48px] py-3.5 px-6 rounded-full font-semibold text-sm flex items-center justify-center gap-2 transition-colors cursor-pointer shadow-sm ${
                     (isPet && isItemInCart) || isAdded
-                      ? 'bg-neutral-900 text-white'
-                      : 'bg-black text-white hover:bg-neutral-800'
+                      ? 'bg-[#2F6B4F] text-white'
+                      : 'bg-[#C85A32] text-white hover:bg-[#A94724]'
                   }`}
                 >
                   {(isPet && isItemInCart) || isAdded ? (
                     <>
-                      <Check className="w-3.5 h-3.5 text-white" />
+                      <Check className="w-4 h-4" />
                       <span>Đã có trong giỏ</span>
                     </>
                   ) : (
                     <>
-                      <Plus className="w-3.5 h-3.5" />
-                      <span>Thêm giỏ hàng</span>
+                      <Plus className="w-4 h-4" />
+                      <span>{isPet ? 'Đón bé về nhà' : 'Thêm vào giỏ hàng'}</span>
                     </>
                   )}
                 </button>

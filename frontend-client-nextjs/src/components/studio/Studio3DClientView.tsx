@@ -135,26 +135,29 @@ export const Studio3DClientView: React.FC = () => {
   };
 
   return (
-    <main className="min-h-screen bg-white text-black flex flex-col selection:bg-black selection:text-white">
+    <main className="min-h-screen bg-[#FBF9FA] text-[#1D1F24] flex flex-col selection:bg-[#111834] selection:text-white">
       <Navbar />
 
       {/* Header & Breadcrumbs */}
       <section className="pt-24 sm:pt-28 pb-6 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto w-full">
         {/* Breadcrumbs */}
-        <nav className="flex items-center gap-2 text-xs text-neutral-400 mb-4 uppercase tracking-wider" aria-label="Breadcrumb">
-          <Link href="/" className="hover:text-black transition-colors">
+        <nav className="flex items-center gap-2 text-xs text-[#6B6E78] mb-4" aria-label="Breadcrumb">
+          <Link href="/" className="hover:text-[#111834] transition-colors">
             Trang Chủ
           </Link>
           <ChevronRight className="w-3.5 h-3.5" />
-          <span className="text-black font-bold">3D Studio</span>
+          <span className="text-[#111834] font-semibold">3D Studio</span>
         </nav>
 
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
           <div>
-            <h1 className="text-3xl sm:text-4xl md:text-5xl font-extrabold tracking-tight text-black uppercase">
+            <span className="text-xs font-semibold text-[#E58A94] block mb-1">
+              Không gian tương tác
+            </span>
+            <h1 className="text-3xl sm:text-4xl md:text-5xl font-extrabold tracking-tight text-[#111834]">
               3D Studio
             </h1>
-            <p className="mt-2 text-neutral-600 text-xs sm:text-sm max-w-2xl leading-relaxed">
+            <p className="mt-2 text-[#5B5E66] text-xs sm:text-sm max-w-2xl leading-relaxed">
               Môi trường 3D tương tác sử dụng đồ họa Unity WebGL. Nhấn nút bên dưới để khởi động studio và bắt đầu trải nghiệm trực quan.
             </p>
           </div>
@@ -166,20 +169,20 @@ export const Studio3DClientView: React.FC = () => {
             initial={{ opacity: 0, y: -8 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -8 }}
-            className="mt-6 p-4 rounded-none bg-neutral-50 border border-neutral-200 flex items-start justify-between gap-3 text-neutral-800 text-xs"
+            className="mt-6 p-4 rounded-2xl bg-[#EAE2E4]/70 border border-[#111834]/10 flex items-start justify-between gap-3 text-[#1D1F24] text-xs"
           >
             <div className="flex items-start gap-2.5">
-              <AlertTriangle className="w-4 h-4 text-black shrink-0 mt-0.5" />
+              <AlertTriangle className="w-4 h-4 text-[#E58A94] shrink-0 mt-0.5" />
               <div>
-                <p className="font-bold text-black uppercase tracking-wider">Lưu ý thiết bị di động</p>
-                <p className="text-neutral-600 mt-0.5 leading-relaxed">
+                <p className="font-bold text-[#111834]">Lưu ý thiết bị di động</p>
+                <p className="text-[#5B5E66] mt-0.5 leading-relaxed">
                   Trải nghiệm không gian 3D đạt chất lượng đồ họa và góc nhìn tốt nhất trên máy tính hoặc laptop.
                 </p>
               </div>
             </div>
             <button
               onClick={() => setDismissMobileWarning(true)}
-              className="p-1 rounded-none text-neutral-500 hover:text-black transition-colors shrink-0"
+              className="p-1 rounded-full text-[#6B6E78] hover:text-[#111834] transition-colors shrink-0"
               aria-label="Đóng thông báo"
             >
               <X className="w-4 h-4" />
@@ -193,27 +196,27 @@ export const Studio3DClientView: React.FC = () => {
         {/* Fullscreen Container Wrapper */}
         <div
           ref={containerRef}
-          className={`relative rounded-none overflow-hidden bg-black border border-neutral-800 shadow-2xl transition-all duration-300 flex flex-col ${
+          className={`relative overflow-hidden bg-[#111834] border border-[#111834]/15 shadow-[0_20px_50px_rgba(17,24,52,0.14)] transition-all duration-300 flex flex-col ${
             isFullscreen
               ? 'w-full h-full rounded-none border-none'
-              : 'min-h-[580px] h-[75vh] max-h-[850px]'
+              : 'min-h-[580px] h-[75vh] max-h-[850px] rounded-3xl'
           }`}
         >
           {/* Studio Top Control Bar */}
-          <div className="flex items-center justify-between px-4 sm:px-6 py-2.5 bg-neutral-950 border-b border-neutral-800 z-20 text-white text-xs">
+          <div className="flex items-center justify-between px-4 sm:px-6 py-3 bg-[#0C1228] border-b border-white/10 z-20 text-white text-xs">
             {/* Left: Studio Status */}
             <div className="flex items-center gap-3">
               <div className="flex items-center gap-2">
                 <span
-                  className={`w-2 h-2 ${
+                  className={`w-2 h-2 rounded-full ${
                     buildStatus === 'available'
-                      ? 'bg-white'
+                      ? 'bg-[#CFE0C8]'
                       : buildStatus === 'missing'
-                      ? 'bg-neutral-500'
-                      : 'bg-neutral-600'
+                      ? 'bg-[#E58A94]'
+                      : 'bg-white/40'
                   }`}
                 />
-                <span className="font-mono text-[10px] font-bold tracking-widest text-neutral-300 uppercase">
+                <span className="font-mono text-[10px] font-bold tracking-widest text-white/80 uppercase">
                   {buildStatus === 'available'
                     ? 'UNITY WEBGL ACTIVE'
                     : buildStatus === 'missing'
@@ -221,27 +224,27 @@ export const Studio3DClientView: React.FC = () => {
                     : 'STANDBY MODE'}
                 </span>
               </div>
-              <span className="hidden sm:inline-block text-neutral-700">|</span>
-              <span className="hidden sm:inline-block text-neutral-500 text-[10px] font-mono">
+              <span className="hidden sm:inline-block text-white/20">|</span>
+              <span className="hidden sm:inline-block text-white/50 text-[10px] font-mono">
                 WebGL 0.1.0
               </span>
             </div>
 
             {/* Right: Actions */}
-            <div className="flex items-center gap-1.5">
+            <div className="flex items-center gap-2">
               <button
                 onClick={() => setShowControlsModal((prev) => !prev)}
-                className="flex items-center gap-1.5 px-3 py-1.5 rounded-none bg-neutral-900 hover:bg-neutral-800 border border-neutral-800 text-neutral-300 hover:text-white transition-colors cursor-pointer text-[11px] font-bold uppercase tracking-wider"
+                className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-white/10 hover:bg-white/20 text-white/90 hover:text-white transition-colors cursor-pointer text-xs font-medium"
                 title="Hướng dẫn điều khiển"
               >
-                <HelpCircle className="w-3.5 h-3.5" />
+                <HelpCircle className="w-3.5 h-3.5 text-[#E58A94]" />
                 <span className="hidden md:inline">Hướng dẫn</span>
               </button>
 
               {isStarted && buildStatus === 'available' && (
                 <button
                   onClick={handleReload}
-                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded-none bg-neutral-900 hover:bg-neutral-800 border border-neutral-800 text-neutral-300 hover:text-white transition-colors cursor-pointer text-[11px] font-bold uppercase tracking-wider ${
+                  className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-white/10 hover:bg-white/20 text-white/90 hover:text-white transition-colors cursor-pointer text-xs font-medium ${
                     isReloading ? 'opacity-50' : ''
                   }`}
                   title="Tải lại phòng 3D"
@@ -254,7 +257,7 @@ export const Studio3DClientView: React.FC = () => {
 
               <button
                 onClick={toggleFullscreen}
-                className="flex items-center gap-1.5 px-3 py-1.5 rounded-none bg-neutral-900 hover:bg-neutral-800 border border-neutral-800 text-neutral-300 hover:text-white transition-colors cursor-pointer text-[11px] font-bold uppercase tracking-wider"
+                className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-white/10 hover:bg-white/20 text-white/90 hover:text-white transition-colors cursor-pointer text-xs font-medium"
                 title={isFullscreen ? 'Thoát toàn màn hình' : 'Toàn màn hình'}
                 aria-label={isFullscreen ? 'Thoát toàn màn hình' : 'Mở toàn màn hình'}
               >
@@ -281,32 +284,32 @@ export const Studio3DClientView: React.FC = () => {
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: -6 }}
                 transition={{ duration: 0.15 }}
-                className="absolute top-12 right-4 sm:right-6 z-30 max-w-sm w-full bg-neutral-950 border border-neutral-800 rounded-none p-4 shadow-2xl text-white text-xs"
+                className="absolute top-14 right-4 sm:right-6 z-30 max-w-sm w-full bg-[#111834] border border-white/15 rounded-2xl p-4 shadow-2xl text-white text-xs"
               >
-                <div className="flex items-center justify-between pb-2 border-b border-neutral-800">
-                  <span className="font-bold text-white text-xs uppercase tracking-wider">
-                    Hướng Dẫn Điều Khiển 3D
+                <div className="flex items-center justify-between pb-2.5 border-b border-white/10">
+                  <span className="font-bold text-white text-xs">
+                    Hướng dẫn điều khiển 3D
                   </span>
                   <button
                     onClick={() => setShowControlsModal(false)}
-                    className="p-1 rounded-none text-neutral-400 hover:text-white transition-colors cursor-pointer"
+                    className="p-1 rounded-full text-white/60 hover:text-white transition-colors cursor-pointer"
                   >
                     <X className="w-4 h-4" />
                   </button>
                 </div>
-                <div className="mt-3 space-y-3 text-neutral-300">
+                <div className="mt-3 space-y-3 text-white/80">
                   <div className="flex items-start gap-2.5">
-                    <MousePointerClick className="w-4 h-4 text-white shrink-0 mt-0.5" />
+                    <MousePointerClick className="w-4 h-4 text-[#E58A94] shrink-0 mt-0.5" />
                     <div>
-                      <p className="font-bold text-white text-xs uppercase tracking-wider">Xoay camera 360°</p>
-                      <p className="text-[11px] text-neutral-400">Rê chuột xung quanh mô hình để thay đổi góc nhìn</p>
+                      <p className="font-bold text-white text-xs">Xoay camera 360°</p>
+                      <p className="text-[11px] text-white/60">Rê chuột xung quanh mô hình để thay đổi góc nhìn</p>
                     </div>
                   </div>
                   <div className="flex items-start gap-2.5">
-                    <Compass className="w-4 h-4 text-white shrink-0 mt-0.5" />
+                    <Compass className="w-4 h-4 text-[#E58A94] shrink-0 mt-0.5" />
                     <div>
-                      <p className="font-bold text-white text-xs uppercase tracking-wider">Di chuyển</p>
-                      <p className="text-[11px] text-neutral-400">Sử dụng cụm phím W-A-S-D để di chuyển không gian</p>
+                      <p className="font-bold text-white text-xs">Di chuyển</p>
+                      <p className="text-[11px] text-white/60">Sử dụng cụm phím W-A-S-D để di chuyển không gian</p>
                     </div>
                   </div>
                 </div>
@@ -315,7 +318,7 @@ export const Studio3DClientView: React.FC = () => {
           </AnimatePresence>
 
           {/* Viewport Area */}
-          <div className="relative flex-1 w-full h-full overflow-hidden bg-black flex items-center justify-center">
+          <div className="relative flex-1 w-full h-full overflow-hidden bg-[#111834] flex items-center justify-center">
             {!isStarted ? (
               /* Initial Launcher Screen */
               <div className="relative w-full h-full flex flex-col items-center justify-center p-6 text-center select-none overflow-hidden">
@@ -323,17 +326,17 @@ export const Studio3DClientView: React.FC = () => {
                   <button
                     onClick={handleStartExperience}
                     disabled={isCheckingBuild}
-                    className="inline-flex items-center gap-2.5 px-8 py-4 bg-white text-black font-bold text-xs uppercase tracking-widest hover:bg-neutral-200 transition-colors rounded-none cursor-pointer disabled:opacity-50"
+                    className="inline-flex items-center gap-2.5 px-8 py-4 bg-white text-[#111834] font-semibold text-xs sm:text-sm hover:bg-[#EAE2E4] transition-colors rounded-full cursor-pointer disabled:opacity-50 shadow-lg"
                   >
                     {isCheckingBuild ? (
-                      <RefreshCw className="w-4 h-4 animate-spin text-black" />
+                      <RefreshCw className="w-4 h-4 animate-spin text-[#111834]" />
                     ) : (
-                      <Play className="w-3.5 h-3.5 fill-black text-black" />
+                      <Play className="w-4 h-4 fill-[#E58A94] text-[#E58A94]" />
                     )}
-                    <span>{isCheckingBuild ? 'Đang Khởi Chạy...' : 'Bắt đầu trải nghiệm'}</span>
+                    <span>{isCheckingBuild ? 'Đang khởi chạy...' : 'Bắt đầu trải nghiệm'}</span>
                   </button>
 
-                  <p className="text-[10px] uppercase tracking-wider text-neutral-500 mt-4 font-mono">
+                  <p className="text-[11px] text-white/60 mt-4 font-mono">
                     Unity WebGL Engine • Tự động kích hoạt
                   </p>
                 </div>
@@ -342,25 +345,25 @@ export const Studio3DClientView: React.FC = () => {
               /* Maintenance Screen */
               <div className="relative w-full h-full flex flex-col items-center justify-center p-6 text-center select-none overflow-y-auto">
                 <div className="relative z-10 max-w-lg mx-auto flex flex-col items-center py-8">
-                  <h3 className="text-xl sm:text-2xl font-bold text-white uppercase tracking-wider mb-2">
+                  <h3 className="text-xl sm:text-2xl font-bold text-white mb-2">
                     Hệ thống đang bảo trì
                   </h3>
 
-                  <p className="text-neutral-400 text-xs leading-relaxed mb-6 max-w-md">
+                  <p className="text-white/70 text-xs leading-relaxed mb-6 max-w-md">
                     Không gian 3D Studio đang trong lịch trình cập nhật mô hình mới. Tính năng sẽ mở lại trong thời gian sớm nhất.
                   </p>
 
                   <div className="flex flex-wrap items-center justify-center gap-3 w-full sm:w-auto">
                     <Link
                       href="/category/all"
-                      className="inline-flex items-center justify-center gap-2 px-8 py-3.5 bg-white text-black font-bold text-xs uppercase tracking-widest hover:bg-neutral-200 transition-colors rounded-none cursor-pointer"
+                      className="inline-flex items-center justify-center gap-2 px-8 py-3.5 bg-white text-[#111834] font-semibold text-xs hover:bg-[#EAE2E4] transition-colors rounded-full cursor-pointer shadow-md"
                     >
-                      <ShoppingBag className="w-4 h-4 text-black" />
-                      <span>Khám Phá Cửa Hàng</span>
+                      <ShoppingBag className="w-4 h-4 text-[#E58A94]" />
+                      <span>Khám phá cửa hàng</span>
                     </Link>
                   </div>
 
-                  <div className="mt-6 flex items-center justify-center text-xs text-neutral-500">
+                  <div className="mt-6 flex items-center justify-center text-xs text-white/60">
                     <button
                       onClick={handleRecheckBuild}
                       disabled={isCheckingBuild}

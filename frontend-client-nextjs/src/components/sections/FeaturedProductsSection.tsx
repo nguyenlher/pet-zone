@@ -1,16 +1,16 @@
 'use client';
 
 import React, { useState, useEffect, useRef } from 'react';
+import Link from 'next/link';
 import { fetchTopSellingProducts } from '@/services/storeService';
 import { Product } from '@/types';
 import { ProductCard } from '../ui/ProductCard';
-import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { ChevronLeft, ChevronRight, ArrowUpRight } from 'lucide-react';
 
 export const FeaturedProductsSection: React.FC = () => {
   const [topProducts, setTopProducts] = useState<Product[]>([]);
   const [loading, setLoading] = useState(true);
   const [currentIndex, setCurrentIndex] = useState(0);
-  const [isPaused, setIsPaused] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -40,35 +40,17 @@ export const FeaturedProductsSection: React.FC = () => {
   const scrollToIndex = (index: number) => {
     if (!scrollRef.current) return;
     const firstCard = scrollRef.current.firstElementChild as HTMLElement;
-    const cardStep = firstCard ? firstCard.offsetWidth + 24 : 320;
+    const cardStep = firstCard ? firstCard.offsetWidth + 20 : 320;
     scrollRef.current.scrollTo({ left: index * cardStep, behavior: 'smooth' });
     setCurrentIndex(index);
   };
-
-  useEffect(() => {
-    if (loading || topProducts.length <= 1 || isPaused) return;
-
-    const timer = setInterval(() => {
-      setCurrentIndex((prev) => {
-        const next = (prev + 1) % topProducts.length;
-        if (scrollRef.current) {
-          const firstCard = scrollRef.current.firstElementChild as HTMLElement;
-          const cardStep = firstCard ? firstCard.offsetWidth + 24 : 320;
-          scrollRef.current.scrollTo({ left: next * cardStep, behavior: 'smooth' });
-        }
-        return next;
-      });
-    }, 3500);
-
-    return () => clearInterval(timer);
-  }, [loading, topProducts.length, isPaused]);
 
   const checkScrollState = () => {
     if (!scrollRef.current) return;
     const { scrollLeft } = scrollRef.current;
     const firstCard = scrollRef.current.firstElementChild as HTMLElement;
     if (firstCard) {
-      const cardStep = firstCard.offsetWidth + 24; // width + gap
+      const cardStep = firstCard.offsetWidth + 20;
       const idx = Math.min(
         topProducts.length - 1,
         Math.max(0, Math.round(scrollLeft / cardStep))
@@ -90,97 +72,83 @@ export const FeaturedProductsSection: React.FC = () => {
   };
 
   return (
-    <section id="products" className="py-16 sm:py-20 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto border-t border-neutral-200">
-      {/* Title */}
-      <div className="mb-8">
-        <span className="text-[10px] font-bold uppercase tracking-widest text-neutral-400 block mb-1.5">
-          Nổi Bật
-        </span>
-        <h2 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-black uppercase">
-          Sản phẩm đề xuất
-        </h2>
-      </div>
-
-      {/* Loading Skeletons */}
-      {loading && topProducts.length === 0 ? (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-          {[...Array(4)].map((_, i) => (
-            <div
-              key={i}
-              className="bg-white border border-neutral-200 p-4 space-y-4 animate-pulse rounded-none"
-            >
-              <div className="aspect-square bg-neutral-100 rounded-none" />
-              <div className="h-3 bg-neutral-200 rounded-none w-3/4" />
-              <div className="h-3 bg-neutral-200 rounded-none w-1/2" />
-            </div>
-          ))}
+    <section id="products" className="py-14 sm:py-20 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto">
+      {/* Left-aligned Header + Manual Controls */}
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between mb-8 sm:mb-10 gap-4">
+        <div>
+          <span className="text-xs font-bold uppercase tracking-wider text-[#C85A32] block mb-1.5">
+            Bán chạy nhất
+          </span>
+          <h2 className="text-2xl sm:text-4xl font-extrabold tracking-tight text-[#1E1B18]">
+            Lựa chọn được tin dùng
+          </h2>
         </div>
-      ) : (
-        /* Slideshow Track */
-        <div
-          className="relative"
-          onMouseEnter={() => setIsPaused(true)}
-          onMouseLeave={() => setIsPaused(false)}
-        >
-          <div
-            ref={scrollRef}
-            onScroll={checkScrollState}
-            className="flex items-stretch gap-6 overflow-x-auto scroll-smooth snap-x snap-mandatory pb-4 pt-1 px-0.5"
-            style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}
-          >
-            {topProducts.map((product) => (
-              <div
-                key={product.id}
-                className="w-full sm:w-[calc(50%-12px)] lg:w-[calc(25%-18px)] shrink-0 snap-start"
-              >
-                <ProductCard product={product} />
-              </div>
-            ))}
-          </div>
 
+        <div className="flex items-center gap-3">
           {topProducts.length > 0 && (
-            <div className="flex items-center justify-center gap-3 sm:gap-4 mt-8">
-              {/* Prev */}
+            <div className="flex items-center gap-2">
               <button
                 type="button"
                 onClick={handleScrollPrev}
-                className="w-8 h-8 flex items-center justify-center border border-neutral-200 bg-white text-black hover:bg-black hover:text-white transition-colors cursor-pointer select-none rounded-none shrink-0"
+                className="w-11 h-11 flex items-center justify-center border border-[#1E1B18]/15 bg-white text-[#1E1B18] hover:bg-[#1E1B18] hover:text-white transition-colors cursor-pointer select-none rounded-full"
                 title="Sản phẩm trước"
-                aria-label="Previous product"
+                aria-label="Sản phẩm trước"
               >
                 <ChevronLeft className="w-4 h-4" />
               </button>
-
-              {/* Dots Indicator */}
-              <div className="flex items-center gap-1.5 flex-wrap justify-center">
-                {topProducts.map((_, i) => (
-                  <button
-                    key={i}
-                    type="button"
-                    onClick={() => scrollToIndex(i)}
-                    className={`h-1.5 transition-all duration-300 rounded-none cursor-pointer ${
-                      i === currentIndex ? 'w-8 bg-black' : 'w-2 bg-neutral-200 hover:bg-neutral-400'
-                    }`}
-                    aria-label={`Đi tới sản phẩm ${i + 1}`}
-                  />
-                ))}
-              </div>
-
-              {/* Next */}
               <button
                 type="button"
                 onClick={handleScrollNext}
-                className="w-8 h-8 flex items-center justify-center border border-neutral-200 bg-white text-black hover:bg-black hover:text-white transition-colors cursor-pointer select-none rounded-none shrink-0"
-                title="Sản phẩm tiếp theo"
-                aria-label="Next product"
+                className="w-11 h-11 flex items-center justify-center border border-[#1E1B18]/15 bg-white text-[#1E1B18] hover:bg-[#1E1B18] hover:text-white transition-colors cursor-pointer select-none rounded-full"
+                title="Sản phẩm tiếp"
+                aria-label="Sản phẩm tiếp"
               >
                 <ChevronRight className="w-4 h-4" />
               </button>
             </div>
           )}
+
+          <Link
+            href="/category/all"
+            className="inline-flex items-center gap-1.5 min-h-[44px] px-4 text-sm font-semibold text-[#1E1B18] hover:text-[#C85A32] transition-colors"
+          >
+            <span>Xem tất cả</span>
+            <ArrowUpRight className="w-4 h-4" />
+          </Link>
+        </div>
+      </div>
+
+      {/* Loading Skeletons */}
+      {loading && topProducts.length === 0 ? (
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+          {[...Array(4)].map((_, i) => (
+            <div
+              key={i}
+              className="bg-white border border-[#1E1B18]/10 p-4 space-y-4 animate-pulse rounded-2xl"
+            >
+              <div className="aspect-square bg-[#EFEAE2] rounded-xl" />
+              <div className="h-3.5 bg-[#EFEAE2] rounded-full w-3/4" />
+              <div className="h-3.5 bg-[#EFEAE2] rounded-full w-1/2" />
+            </div>
+          ))}
+        </div>
+      ) : (
+        <div
+          ref={scrollRef}
+          onScroll={checkScrollState}
+          className="flex items-stretch gap-5 overflow-x-auto scroll-smooth snap-x snap-mandatory pb-2 pt-1 px-0.5"
+          style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}
+        >
+          {topProducts.map((product) => (
+            <div
+              key={product.id}
+              className="w-[82%] sm:w-[calc(50%-10px)] lg:w-[calc(25%-15px)] shrink-0 snap-start"
+            >
+              <ProductCard product={product} />
+            </div>
+          ))}
         </div>
       )}
     </section>
   );
 };
-

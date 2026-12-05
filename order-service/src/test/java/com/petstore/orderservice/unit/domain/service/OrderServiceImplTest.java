@@ -5,11 +5,15 @@ import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import java.util.Optional;
+import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.eq;
 import org.mockito.InOrder;
 import org.mockito.Mock;
@@ -22,7 +26,8 @@ import static org.mockito.Mockito.when;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.dao.DataIntegrityViolationException;
 
-import com.petstore.orderservice.api.dto.ProductDTO;
+import com.petstore.orderservice.domain.client.PetServiceClient;
+import com.petstore.orderservice.domain.client.PetServiceClient.CatalogItem;
 import com.petstore.orderservice.domain.model.Order;
 import com.petstore.orderservice.domain.model.OrderItem;
 import com.petstore.orderservice.domain.model.OrderShippingDetail;
@@ -30,11 +35,13 @@ import com.petstore.orderservice.domain.model.enums.ItemType;
 import com.petstore.orderservice.domain.model.enums.OrderStatus;
 import com.petstore.orderservice.domain.publisher.OrderPublisher;
 import com.petstore.orderservice.domain.repository.OrderRepository;
+import com.petstore.orderservice.domain.repository.ProcessedEventRepository;
 import com.petstore.orderservice.domain.service.OrderDelayQueueService;
 import com.petstore.orderservice.domain.service.OrderPersistenceService;
 import com.petstore.orderservice.domain.service.impl.OrderServiceImpl;
-import com.petstore.orderservice.exception.InsufficientStockException;
-import com.petstore.orderservice.infra.client.PetServiceClient;
+import com.petstore.orderservice.domain.client.PetServiceClient;
+import com.petstore.orderservice.domain.exception.InsufficientStockException;
+import com.petstore.orderservice.domain.exception.PetNotAvailableException;
 
 @ExtendWith(MockitoExtension.class)
 class OrderServiceImplTest {
@@ -57,6 +64,9 @@ class OrderServiceImplTest {
     @Mock
     private org.redisson.api.RedissonClient redissonClient;
 
+    @Mock
+    private ProcessedEventRepository processedEventRepository;
+
     private OrderServiceImpl orderService;
 
     private UUID userId;
@@ -73,8 +83,10 @@ class OrderServiceImplTest {
                 orderPersistenceService,
                 orderPublisher,
                 orderDelayQueueService,
-                redissonClient
+                redissonClient,
+                processedEventRepository
         );
+
 
         userId = UUID.randomUUID();
         productAId = UUID.randomUUID();
@@ -112,13 +124,13 @@ class OrderServiceImplTest {
 
     private void mockProductsMetadata() {
         when(petServiceClient.getProductById(productAId)).thenReturn(
-                ProductDTO.builder().id(productAId).name("Product A").price(100.0).build()
+                new CatalogItem(productAId, "Product A", 100.0, ItemType.PRODUCT)
         );
         when(petServiceClient.getProductById(productBId)).thenReturn(
-                ProductDTO.builder().id(productBId).name("Product B").price(50.0).build()
+                new CatalogItem(productBId, "Product B", 50.0, ItemType.PRODUCT)
         );
         when(petServiceClient.getProductById(productCId)).thenReturn(
-                ProductDTO.builder().id(productCId).name("Product C").price(30.0).build()
+                new CatalogItem(productCId, "Product C", 30.0, ItemType.PRODUCT)
         );
     }
 
@@ -130,10 +142,10 @@ class OrderServiceImplTest {
         List<OrderItem> items = createThreeItems();
 
         // Product A and B succeed, Product C fails
-        doNothing().when(petServiceClient).reserveStock(productAId, 2);
-        doNothing().when(petServiceClient).reserveStock(productBId, 5);
+        doNothing().when(petServiceClient).reserveStock(eq(productAId), eq(2), any());
+        doNothing().when(petServiceClient).reserveStock(eq(productBId), eq(5), any());
         doThrow(new InsufficientStockException("Product C is out of stock"))
-                .when(petServiceClient).reserveStock(productCId, 1);
+                .when(petServiceClient).reserveStock(eq(productCId), eq(1), any());
 
         // Act & Assert
         assertThatThrownBy(() -> orderService.createOrder(userId, items, shippingDetail, null))
@@ -142,9 +154,9 @@ class OrderServiceImplTest {
 
         // Verify compensating rollback: Item 1 and 2 restored with exact quantities
         InOrder inOrder = inOrder(petServiceClient);
-        inOrder.verify(petServiceClient).reserveStock(productAId, 2);
-        inOrder.verify(petServiceClient).reserveStock(productBId, 5);
-        inOrder.verify(petServiceClient).reserveStock(productCId, 1);
+        inOrder.verify(petServiceClient).reserveStock(eq(productAId), eq(2), any());
+        inOrder.verify(petServiceClient).reserveStock(eq(productBId), eq(5), any());
+        inOrder.verify(petServiceClient).reserveStock(eq(productCId), eq(1), any());
         inOrder.verify(petServiceClient).restoreStock(productAId, 2);
         inOrder.verify(petServiceClient).restoreStock(productBId, 5);
 
@@ -152,8 +164,7 @@ class OrderServiceImplTest {
         verify(petServiceClient, never()).restoreStock(eq(productCId), any());
 
         // Database and Kafka must NEVER be called
-        verify(orderPersistenceService, never()).saveOrder(any());
-        verify(orderPublisher, never()).publishOrderCreated(any());
+        verify(orderPersistenceService, never()).saveOrderAndRecordOutbox(any());
     }
 
     @Test
@@ -164,12 +175,12 @@ class OrderServiceImplTest {
         List<OrderItem> items = createThreeItems();
 
         // All 3 items successfully reserved
-        doNothing().when(petServiceClient).reserveStock(productAId, 2);
-        doNothing().when(petServiceClient).reserveStock(productBId, 5);
-        doNothing().when(petServiceClient).reserveStock(productCId, 1);
+        doNothing().when(petServiceClient).reserveStock(eq(productAId), eq(2), any());
+        doNothing().when(petServiceClient).reserveStock(eq(productBId), eq(5), any());
+        doNothing().when(petServiceClient).reserveStock(eq(productCId), eq(1), any());
 
         // Database persistence throws exception (e.g., DB error, constraint violation)
-        when(orderPersistenceService.saveOrder(any(Order.class)))
+        when(orderPersistenceService.saveOrderAndRecordOutbox(any(Order.class)))
                 .thenThrow(new DataIntegrityViolationException("Database constraint violation"));
 
         // Act & Assert
@@ -182,7 +193,7 @@ class OrderServiceImplTest {
         verify(petServiceClient).restoreStock(productBId, 5);
         verify(petServiceClient).restoreStock(productCId, 1);
 
-        // Kafka event must NEVER be published when order save fails
+        // Outbox event must NEVER be published when order save fails
         verify(orderPublisher, never()).publishOrderCreated(any());
     }
 
@@ -193,15 +204,14 @@ class OrderServiceImplTest {
         mockProductsMetadata();
         List<OrderItem> items = createThreeItems();
 
-        doNothing().when(petServiceClient).reserveStock(productAId, 2);
-        doNothing().when(petServiceClient).reserveStock(productBId, 5);
-        doNothing().when(petServiceClient).reserveStock(productCId, 1);
+        doNothing().when(petServiceClient).reserveStock(eq(productAId), eq(2), any());
+        doNothing().when(petServiceClient).reserveStock(eq(productBId), eq(5), any());
+        doNothing().when(petServiceClient).reserveStock(eq(productCId), eq(1), any());
 
-        UUID savedOrderId = UUID.randomUUID();
-        when(orderPersistenceService.saveOrder(any(Order.class))).thenAnswer(invocation -> {
+        when(orderPersistenceService.saveOrderAndRecordOutbox(any(Order.class))).thenAnswer(invocation -> {
             Order orderArg = invocation.getArgument(0);
             return Order.builder()
-                    .id(savedOrderId)
+                    .id(orderArg.getId())
                     .userId(orderArg.getUserId())
                     .items(orderArg.getItems())
                     .shippingDetail(orderArg.getShippingDetail())
@@ -216,17 +226,113 @@ class OrderServiceImplTest {
 
         // Assert
         assertThat(result).isNotNull();
-        assertThat(result.getId()).isEqualTo(savedOrderId);
+        assertThat(result.getId()).isNotNull();
         assertThat(result.getStatus()).isEqualTo(OrderStatus.PENDING_PAYMENT);
 
         // Verify stock was reserved, no rollback occurred
-        verify(petServiceClient).reserveStock(productAId, 2);
-        verify(petServiceClient).reserveStock(productBId, 5);
-        verify(petServiceClient).reserveStock(productCId, 1);
+        verify(petServiceClient).reserveStock(eq(productAId), eq(2), any());
+        verify(petServiceClient).reserveStock(eq(productBId), eq(5), any());
+        verify(petServiceClient).reserveStock(eq(productCId), eq(1), any());
         verify(petServiceClient, never()).restoreStock(any(), any());
 
-        // Verify DB persistence and Kafka publishing occurred
-        verify(orderPersistenceService).saveOrder(any(Order.class));
-        verify(orderPublisher).publishOrderCreated(any(Order.class));
+        // Verify DB persistence with outbox recording occurred
+        verify(orderPersistenceService).saveOrderAndRecordOutbox(any(Order.class));
+    }
+
+    @Test
+    @DisplayName("Should successfully reserve both Product and Pet when creating mixed order")
+    void createOrder_mixedPetAndProduct_reservesBoth() {
+        UUID petId = UUID.randomUUID();
+        when(petServiceClient.getProductById(productAId)).thenReturn(
+                new CatalogItem(productAId, "Collar", 20.0, ItemType.PRODUCT)
+        );
+        when(petServiceClient.getPetById(petId)).thenReturn(
+                new CatalogItem(petId, "Shiba Inu", 800.0, ItemType.PET)
+        );
+
+        List<OrderItem> items = List.of(
+                OrderItem.builder().itemType(ItemType.PRODUCT).itemId(productAId).quantity(1).build(),
+                OrderItem.builder().itemType(ItemType.PET).itemId(petId).quantity(1).build()
+        );
+
+        doNothing().when(petServiceClient).reserveStock(eq(productAId), eq(1), any());
+        doNothing().when(petServiceClient).reservePet(eq(petId), any());
+
+        when(orderPersistenceService.saveOrderAndRecordOutbox(any(Order.class))).thenAnswer(invocation -> {
+            Order orderArg = invocation.getArgument(0);
+            return Order.builder()
+                    .id(orderArg.getId())
+                    .userId(orderArg.getUserId())
+                    .items(orderArg.getItems())
+                    .status(orderArg.getStatus())
+                    .build();
+        });
+
+        Order result = orderService.createOrder(userId, items, shippingDetail, null);
+
+        assertThat(result).isNotNull();
+        verify(petServiceClient).reserveStock(eq(productAId), eq(1), any());
+        verify(petServiceClient).reservePet(eq(petId), any());
+        verify(petServiceClient, never()).restoreStock(any(), any());
+        verify(petServiceClient, never()).restorePet(any());
+    }
+
+    @Test
+    @DisplayName("Should rollback reserved Product when subsequent Pet reservation fails")
+    void createOrder_petReservationFails_rollsBackPreviousProduct() {
+        UUID petId = UUID.randomUUID();
+        when(petServiceClient.getProductById(productAId)).thenReturn(
+                new CatalogItem(productAId, "Collar", 20.0, ItemType.PRODUCT)
+        );
+        when(petServiceClient.getPetById(petId)).thenReturn(
+                new CatalogItem(petId, "Shiba Inu", 800.0, ItemType.PET)
+        );
+
+        List<OrderItem> items = List.of(
+                OrderItem.builder().itemType(ItemType.PRODUCT).itemId(productAId).quantity(1).build(),
+                OrderItem.builder().itemType(ItemType.PET).itemId(petId).quantity(1).build()
+        );
+
+        doNothing().when(petServiceClient).reserveStock(eq(productAId), eq(1), any());
+        doThrow(new PetNotAvailableException("Pet is not available"))
+                .when(petServiceClient).reservePet(eq(petId), any());
+
+        assertThatThrownBy(() -> orderService.createOrder(userId, items, shippingDetail, null))
+                .isInstanceOf(PetNotAvailableException.class)
+                .hasMessageContaining("Pet is not available");
+
+        // Verify product was rolled back
+        verify(petServiceClient).restoreStock(productAId, 1);
+        // Verify pet was not restored because it was never successfully reserved
+        verify(petServiceClient, never()).restorePet(petId);
+    }
+
+    @Test
+    @DisplayName("Should transition order to MANUAL_REFUND_NEEDED when payment succeeds for CANCELLED order")
+    void updateOrderStatusFromPayment_orderCancelled_transitionsToManualRefundNeeded() throws InterruptedException {
+        UUID orderId = UUID.randomUUID();
+        UUID eventId = UUID.randomUUID();
+        Order cancelledOrder = Order.builder()
+                .id(orderId)
+                .status(OrderStatus.CANCELLED)
+                .build();
+
+        org.redisson.api.RLock rLock = org.mockito.Mockito.mock(org.redisson.api.RLock.class);
+        when(redissonClient.getLock("order:lock:" + orderId)).thenReturn(rLock);
+        when(rLock.tryLock(anyLong(), anyLong(), any(TimeUnit.class))).thenReturn(true);
+        when(rLock.isHeldByCurrentThread()).thenReturn(true);
+
+        when(orderRepository.findById(orderId)).thenReturn(Optional.of(cancelledOrder));
+
+        org.springframework.test.util.ReflectionTestUtils.setField(orderService, "paymentConsumerName", "order-service-group");
+        org.springframework.test.util.ReflectionTestUtils.setField(orderService, "paymentSucceededTopic", "payment.succeeded");
+
+        orderService.updateOrderStatusFromPayment(orderId, OrderStatus.CONFIRM, eventId);
+
+        assertEquals(OrderStatus.MANUAL_REFUND_NEEDED, cancelledOrder.getStatus());
+        verify(orderRepository).save(cancelledOrder);
+        verify(orderPublisher, never()).publishOrderConfirmed(any());
+        verify(processedEventRepository).saveProcessedEvent(any(), any(), any(), any());
     }
 }
+

@@ -1,7 +1,9 @@
 package com.petstore.orderservice.api.consumer.message;
 
+import java.time.Instant;
 import java.util.UUID;
 
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Getter;
@@ -13,8 +15,13 @@ import lombok.Setter;
 @Builder
 @AllArgsConstructor
 @NoArgsConstructor
+@JsonIgnoreProperties(ignoreUnknown = true)
 public class PaymentFailedMessage {
+    private UUID eventId;
+    private String traceId;
+    private Instant timestamp;
     private UUID orderId;
     private UUID paymentId;
     private String reason;
 }
+

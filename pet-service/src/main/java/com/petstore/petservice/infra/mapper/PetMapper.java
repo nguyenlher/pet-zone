@@ -15,25 +15,44 @@ import com.petstore.petservice.api.dto.request.PetCreateRequest;
 import com.petstore.petservice.api.dto.request.PetUpdateRequest;
 import com.petstore.petservice.api.dto.response.PetDetailResponse;
 import com.petstore.petservice.api.dto.response.PetResponse;
-import com.petstore.petservice.infra.entity.PetEntity;
 import com.petstore.petservice.domain.model.Pet;
+import com.petstore.petservice.infra.entity.PetEntity;
 
 @Mapper(componentModel = MappingConstants.ComponentModel.SPRING,
         nullValuePropertyMappingStrategy = NullValuePropertyMappingStrategy.IGNORE,
         uses = {PetProductImageMapper.class, Pet3DModelMapper.class, BreedMapper.class})
 public interface PetMapper {
+
+    @Mapping(target = "images", ignore = true)
+    @Mapping(target = "model3d", ignore = true)
     PetEntity toEntity(Pet pet);
+
+    @Mapping(target = "petTypeId", ignore = true)
+    @Mapping(target = "breedName", ignore = true)
+    @Mapping(target = "petTypeName", ignore = true)
     Pet toDomain(PetEntity entity);
+
     List<PetEntity> toEntityList(List<Pet> pets);
     List<Pet> toDomainList(List<PetEntity> entities);
     
     @Mapping(target = "id", ignore = true)
+    @Mapping(target = "petTypeId", ignore = true)
+    @Mapping(target = "breedName", ignore = true)
+    @Mapping(target = "petTypeName", ignore = true)
+    @Mapping(target = "images", ignore = true)
+    @Mapping(target = "model3d", ignore = true)
     @Mapping(target = "viewCount", constant = "0")
     @Mapping(target = "createdAt", ignore = true)
     @Mapping(target = "updatedAt", ignore = true)
     Pet toDomain(PetCreateRequest request);
     
     @Mapping(target = "id", ignore = true)
+    @Mapping(target = "petTypeId", ignore = true)
+    @Mapping(target = "breedName", ignore = true)
+    @Mapping(target = "petTypeName", ignore = true)
+    @Mapping(target = "gender", ignore = true)
+    @Mapping(target = "images", ignore = true)
+    @Mapping(target = "model3d", ignore = true)
     @Mapping(target = "viewCount", ignore = true)
     @Mapping(target = "createdAt", ignore = true)
     @Mapping(target = "updatedAt", ignore = true)
@@ -41,21 +60,21 @@ public interface PetMapper {
     
     @Mapping(target = "ageInMonths", expression = "java(calculateAgeInMonths(pet.getBirthDate()))")
     @Mapping(target = "breed", ignore = true)
-    @Mapping(target = "breedName", ignore = true)
-    @Mapping(target = "petTypeId", ignore = true)
-    @Mapping(target = "petTypeName", ignore = true)
+    @Mapping(target = "breedName", source = "breedName")
+    @Mapping(target = "petTypeId", source = "petTypeId")
+    @Mapping(target = "petTypeName", source = "petTypeName")
+    @Mapping(target = "height", ignore = true)
     PetDetailResponse toDetailResponse(Pet pet);
     
     @Mapping(target = "id", source = "id")
     @Mapping(target = "ageInMonths", expression = "java(calculateAgeInMonths(pet.getBirthDate()))")
-    @Mapping(target = "breedName", ignore = true)
-    @Mapping(target = "petTypeId", ignore = true)
-    @Mapping(target = "petTypeName", ignore = true)
+    @Mapping(target = "breedName", source = "breedName")
+    @Mapping(target = "petTypeId", source = "petTypeId")
+    @Mapping(target = "petTypeName", source = "petTypeName")
     @Mapping(target = "thumbnailUrl", expression = "java(getThumbnailUrl(pet))")
     @Mapping(target = "has3DModel", expression = "java(pet.getModel3d() != null)")
     PetResponse toResponse(Pet pet);
     
-    // Overloaded methods with breedName parameter
     default PetDetailResponse toDetailResponseWithBreed(Pet pet, String breedName) {
         PetDetailResponse response = toDetailResponse(pet);
         response.setBreedName(breedName);
@@ -97,23 +116,23 @@ public interface PetMapper {
         response.setPetTypeName(petTypeName);
         return response;
     }
-    
+
     default Integer calculateAgeInMonths(LocalDate birthDate) {
         if (birthDate == null) {
             return null;
         }
-        return Period.between(birthDate, LocalDate.now()).getYears() * 12 
-             + Period.between(birthDate, LocalDate.now()).getMonths();
+        Period period = Period.between(birthDate, LocalDate.now());
+        return period.getYears() * 12 + period.getMonths();
     }
     
     default String getThumbnailUrl(Pet pet) {
-        if (pet.getImages() == null || pet.getImages().isEmpty()) {
+        if (pet == null || pet.getImages() == null || pet.getImages().isEmpty()) {
             return null;
         }
         return pet.getImages().stream()
-                .filter(img -> img.getIsThumbnail() != null && img.getIsThumbnail())
+                .filter(img -> Boolean.TRUE.equals(img.getIsThumbnail()))
                 .findFirst()
-                .map(img -> img.getImageUrl())
+                .map(com.petstore.petservice.domain.model.PetProductImage::getImageUrl)
                 .orElse(pet.getImages().get(0).getImageUrl());
     }
 }

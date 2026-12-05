@@ -38,7 +38,7 @@ import com.petstore.petservice.domain.model.enums.ProductStatus;
 import com.petstore.petservice.domain.repository.ProductRepository;
 import com.petstore.petservice.domain.service.ProductService;
 import com.petstore.petservice.domain.service.impl.StockReservationServiceImpl;
-import com.petstore.petservice.exception.InsufficientStockException;
+import com.petstore.petservice.domain.exception.InsufficientStockException;
 
 @ExtendWith(MockitoExtension.class)
 class StockReservationConcurrencyTest {

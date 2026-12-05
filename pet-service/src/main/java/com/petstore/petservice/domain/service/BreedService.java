@@ -3,15 +3,13 @@ package com.petstore.petservice.domain.service;
 import java.util.List;
 import java.util.UUID;
 
-import com.petstore.petservice.api.dto.request.BreedCreateRequest;
-import com.petstore.petservice.api.dto.request.BreedUpdateRequest;
-import com.petstore.petservice.api.dto.response.BreedResponse;
+import com.petstore.petservice.domain.model.Breed;
 
 public interface BreedService {
-    BreedResponse create(BreedCreateRequest request);
-    BreedResponse update(UUID id, BreedUpdateRequest request);
-    BreedResponse getById(UUID id);
-    List<BreedResponse> getByPetTypeId(UUID petTypeId);
-    List<BreedResponse> getAll();
+    Breed create(Breed breed);
+    Breed update(UUID id, Breed breed);
+    Breed getById(UUID id);
+    List<Breed> getByPetTypeId(UUID petTypeId);
+    List<Breed> getAll();
     void delete(UUID id);
 }

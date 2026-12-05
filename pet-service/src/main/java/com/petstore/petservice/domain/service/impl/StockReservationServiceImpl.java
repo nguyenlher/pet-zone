@@ -12,9 +12,9 @@ import com.petstore.petservice.domain.model.Product;
 import com.petstore.petservice.domain.repository.ProductRepository;
 import com.petstore.petservice.domain.service.ProductService;
 import com.petstore.petservice.domain.service.StockReservationService;
-import com.petstore.petservice.exception.InsufficientStockException;
-import com.petstore.petservice.exception.LockAcquisitionException;
-import com.petstore.petservice.exception.ResourceNotFoundException;
+import com.petstore.petservice.domain.exception.InsufficientStockException;
+import com.petstore.petservice.domain.exception.LockAcquisitionException;
+import com.petstore.petservice.domain.exception.ResourceNotFoundException;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;

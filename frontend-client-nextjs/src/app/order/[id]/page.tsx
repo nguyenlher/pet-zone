@@ -20,7 +20,7 @@ export async function generateMetadata({ params }: OrderDetailPageProps): Promis
 
 const statusMap: Record<string, { label: string; color: string; bg: string; border: string }> = {
   PENDING: { label: 'CHỜ XÁC NHẬN', color: 'text-black', bg: 'bg-neutral-100', border: 'border-neutral-300' },
-  PENDING_PAYMENT: { label: 'CHỜ THANH TOÁN VNPAY', color: 'text-black', bg: 'bg-neutral-100', border: 'border-neutral-300' },
+  PENDING_PAYMENT: { label: 'CHỜ THANH TOÁN', color: 'text-black', bg: 'bg-neutral-100', border: 'border-neutral-300' },
   PROCESSING: { label: 'ĐANG CHUẨN BỊ', color: 'text-black', bg: 'bg-neutral-100', border: 'border-neutral-300' },
   CONFIRMED: { label: 'ĐÃ XÁC NHẬN', color: 'text-white', bg: 'bg-black', border: 'border-black' },
   DELIVERING: { label: 'ĐANG VẬN CHUYỂN', color: 'text-black', bg: 'bg-neutral-100', border: 'border-neutral-300' },
@@ -147,6 +147,11 @@ export default async function OrderDetailPage({ params }: OrderDetailPageProps) 
                     <span className="inline-flex items-center gap-1.5 font-bold uppercase text-xs">
                       <CreditCard className="w-3.5 h-3.5" />
                       <span>VNPay</span>
+                    </span>
+                  ) : order.shipping?.paymentMethod === 'SEPAY' ? (
+                    <span className="inline-flex items-center gap-1.5 font-bold uppercase text-xs">
+                      <CreditCard className="w-3.5 h-3.5" />
+                      <span>SePay (VietQR)</span>
                     </span>
                   ) : (
                     <span className="inline-flex items-center gap-1.5 font-bold uppercase text-xs">

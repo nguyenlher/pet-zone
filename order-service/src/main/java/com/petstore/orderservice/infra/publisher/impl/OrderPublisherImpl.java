@@ -1,13 +1,15 @@
 package com.petstore.orderservice.infra.publisher.impl;
 
+import java.time.Instant;
+import java.util.UUID;
 import java.util.stream.Collectors;
 
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.stereotype.Service;
 
 import com.petstore.orderservice.domain.model.Order;
 import com.petstore.orderservice.domain.publisher.OrderPublisher;
+import com.petstore.orderservice.infra.outbox.OrderOutboxService;
 import com.petstore.orderservice.infra.publisher.message.OrderCancelledMessage;
 import com.petstore.orderservice.infra.publisher.message.OrderConfirmedMessage;
 import com.petstore.orderservice.infra.publisher.message.OrderCreatedMessage;
@@ -21,12 +23,14 @@ import lombok.extern.slf4j.Slf4j;
 @Slf4j
 public class OrderPublisherImpl implements OrderPublisher {
 
-    private final KafkaTemplate<String, Object> kafkaTemplate;
+    private static final String AGGREGATE_TYPE = "ORDER";
 
-    @Value("${app.kafka.topics.order.created}")
+    private final OrderOutboxService orderOutboxService;
+
+    @Value("${app.kafka.topics.order.created:order.created}")
     private String orderCreatedTopic;
 
-    @Value("${app.kafka.topics.order.confirmed}")
+    @Value("${app.kafka.topics.order.confirmed:order.confirmed}")
     private String orderConfirmedTopic;
 
     @Value("${app.kafka.topics.order.cancelled:order.cancelled}")
@@ -34,7 +38,10 @@ public class OrderPublisherImpl implements OrderPublisher {
 
     @Override
     public void publishOrderCreated(Order order) {
+        UUID eventId = UUID.randomUUID();
         OrderCreatedMessage message = OrderCreatedMessage.builder()
+                .eventId(eventId)
+                .timestamp(Instant.now())
                 .orderId(order.getId())
                 .userId(order.getUserId())
                 .items(order.getItems().stream()
@@ -52,32 +59,28 @@ public class OrderPublisherImpl implements OrderPublisher {
                 .createdAt(order.getCreatedAt())
                 .build();
 
-        kafkaTemplate.send(orderCreatedTopic, order.getId().toString(), message);
-        log.info("Published OrderCreatedMessage for order: {}", order.getId());
+        orderOutboxService.recordEvent(
+                AGGREGATE_TYPE,
+                order.getId().toString(),
+                orderCreatedTopic,
+                orderCreatedTopic,
+                message,
+                null
+        );
+        log.info("Recorded order created outbox event: eventId={}, orderId={}", eventId, order.getId());
     }
 
     @Override
     public void publishOrderConfirmed(Order order) {
+        UUID eventId = UUID.randomUUID();
         OrderConfirmedMessage message = OrderConfirmedMessage.builder()
+                .eventId(eventId)
+                .timestamp(Instant.now())
                 .orderId(order.getId())
                 .userId(order.getUserId())
                 .status(order.getStatus().name())
                 .confirmedAt(order.getUpdatedAt())
-                .build();
-
-        kafkaTemplate.send(orderConfirmedTopic, order.getId().toString(), message);
-        log.info("Published OrderConfirmedMessage for order: {}", order.getId());
-    }
-
-    @Override
-    public void publishOrderCancelled(Order order, String reason) {
-        OrderCancelledMessage message = OrderCancelledMessage.builder()
-                .orderId(order.getId())
-                .userId(order.getUserId())
-                .reason(reason)
-                .status(order.getStatus().name())
-                .cancelledAt(order.getUpdatedAt())
-                .items(order.getItems().stream()
+                .items(order.getItems() != null ? order.getItems().stream()
                         .map(item -> OrderItemMessage.builder()
                                 .itemType(item.getItemType())
                                 .itemId(item.getItemId())
@@ -86,10 +89,52 @@ public class OrderPublisherImpl implements OrderPublisher {
                                 .unitPrice(item.getUnitPrice())
                                 .subtotalAmount(item.getSubtotalAmount())
                                 .build())
-                        .collect(Collectors.toList()))
+                        .collect(Collectors.toList()) : null)
                 .build();
 
-        kafkaTemplate.send(orderCancelledTopic, order.getId().toString(), message);
-        log.info("Published OrderCancelledMessage for order: {} with {} items", order.getId(), order.getItems().size());
+        orderOutboxService.recordEvent(
+                AGGREGATE_TYPE,
+                order.getId().toString(),
+                orderConfirmedTopic,
+                orderConfirmedTopic,
+                message,
+                null
+        );
+        log.info("Recorded order confirmed outbox event: eventId={}, orderId={}", eventId, order.getId());
+    }
+
+    @Override
+    public void publishOrderCancelled(Order order, String reason) {
+        UUID eventId = UUID.randomUUID();
+        OrderCancelledMessage message = OrderCancelledMessage.builder()
+                .eventId(eventId)
+                .timestamp(Instant.now())
+                .orderId(order.getId())
+                .userId(order.getUserId())
+                .reason(reason)
+                .status(order.getStatus().name())
+                .cancelledAt(order.getUpdatedAt())
+                .items(order.getItems() != null ? order.getItems().stream()
+                        .map(item -> OrderItemMessage.builder()
+                                .itemType(item.getItemType())
+                                .itemId(item.getItemId())
+                                .itemName(item.getItemName())
+                                .quantity(item.getQuantity())
+                                .unitPrice(item.getUnitPrice())
+                                .subtotalAmount(item.getSubtotalAmount())
+                                .build())
+                        .collect(Collectors.toList()) : null)
+                .build();
+
+        orderOutboxService.recordEvent(
+                AGGREGATE_TYPE,
+                order.getId().toString(),
+                orderCancelledTopic,
+                orderCancelledTopic,
+                message,
+                null
+        );
+        log.info("Recorded order cancelled outbox event: eventId={}, orderId={}", eventId, order.getId());
     }
 }
+

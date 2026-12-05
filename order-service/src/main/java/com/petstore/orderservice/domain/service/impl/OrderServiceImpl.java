@@ -1,5 +1,7 @@
 package com.petstore.orderservice.domain.service.impl;
 
+import java.nio.charset.StandardCharsets;
+import java.time.Instant;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -16,8 +18,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import com.petstore.orderservice.api.dto.PetDTO;
-import com.petstore.orderservice.api.dto.ProductDTO;
+import com.petstore.orderservice.domain.client.PetServiceClient.CatalogItem;
 import com.petstore.orderservice.domain.model.Order;
 import com.petstore.orderservice.domain.model.OrderItem;
 import com.petstore.orderservice.domain.model.OrderShippingDetail;
@@ -25,10 +26,11 @@ import com.petstore.orderservice.domain.model.enums.ItemType;
 import com.petstore.orderservice.domain.model.enums.OrderStatus;
 import com.petstore.orderservice.domain.publisher.OrderPublisher;
 import com.petstore.orderservice.domain.repository.OrderRepository;
+import com.petstore.orderservice.domain.repository.ProcessedEventRepository;
 import com.petstore.orderservice.domain.service.OrderPersistenceService;
 import com.petstore.orderservice.domain.service.OrderService;
-import com.petstore.orderservice.exception.OrderNotFoundException;
-import com.petstore.orderservice.infra.client.PetServiceClient;
+import com.petstore.orderservice.domain.client.PetServiceClient;
+import com.petstore.orderservice.domain.exception.OrderNotFoundException;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -51,9 +53,20 @@ public class OrderServiceImpl implements OrderService {
     private final OrderPublisher orderPublisher;
     private final OrderDelayQueueService orderDelayQueueService;
     private final RedissonClient redissonClient;
+    private final ProcessedEventRepository processedEventRepository;
+
+    @Value("${spring.kafka.consumer.group-id:order-service-group}")
+    private String paymentConsumerName;
+
+    @Value("${app.kafka.topics.payment.succeeded:payment.succeeded}")
+    private String paymentSucceededTopic;
+
+    @Value("${app.kafka.topics.payment.failed:payment.failed}")
+    private String paymentFailedTopic;
 
     @Value("${app.order.payment-timeout-minutes:15}")
     private long paymentTimeoutMinutes = 15;
+
 
     @Override
     public Order createOrder(UUID userId, List<OrderItem> items, OrderShippingDetail shippingDetail, String discountCode) {
@@ -79,25 +92,30 @@ public class OrderServiceImpl implements OrderService {
                 .collect(Collectors.toSet());
 
         // 3. Fetch data from pet-service (controlled sequential execution, no ForkJoinPool parallelStream)
-        Map<UUID, PetDTO> petDTOMap = fetchPetsData(petIds);
-        Map<UUID, ProductDTO> productDTOMap = fetchProductsData(productIds);
+        Map<UUID, CatalogItem> petMap = fetchPetsData(petIds);
+        Map<UUID, CatalogItem> productMap = fetchProductsData(productIds);
 
         // 4. Enrich and validate items with pricing and metadata BEFORE reserving stock
-        List<OrderItem> enrichedItems = enrichOrderItems(items, petDTOMap, productDTOMap);
+        List<OrderItem> enrichedItems = enrichOrderItems(items, petMap, productMap);
 
-        // 5. RESERVE STOCK (Non-transactional, with compensating rollback on partial failure)
+        // 5. RESERVE STOCK & PET (Non-transactional, with pre-generated orderId as Idempotency Key)
+        UUID orderId = UUID.randomUUID();
         List<OrderItem> successfullyReservedItems = new ArrayList<>();
         try {
             for (OrderItem item : enrichedItems) {
                 if (item.getItemType() == ItemType.PRODUCT) {
-                    petServiceClient.reserveStock(item.getItemId(), item.getQuantity());
+                    petServiceClient.reserveStock(item.getItemId(), item.getQuantity(), orderId);
                     successfullyReservedItems.add(item);
-                    log.info("Reserved {} units of product: {}", item.getQuantity(), item.getItemId());
+                    log.info("Reserved {} units of product: {} for order: {}", item.getQuantity(), item.getItemId(), orderId);
+                } else if (item.getItemType() == ItemType.PET) {
+                    petServiceClient.reservePet(item.getItemId(), orderId);
+                    successfullyReservedItems.add(item);
+                    log.info("Reserved pet: {} for order: {}", item.getItemId(), orderId);
                 }
             }
         } catch (Exception e) {
-            log.error("Failed to reserve stock during order creation, triggering compensating rollback...", e);
-            rollbackStockReservation(successfullyReservedItems);
+            log.error("Failed to reserve items during order creation, triggering compensating rollback...", e);
+            rollbackReservation(successfullyReservedItems);
             throw e;
         }
 
@@ -111,11 +129,13 @@ public class OrderServiceImpl implements OrderService {
 
         // 7. Determine initial status
         OrderStatus initialStatus = OrderStatus.PENDING;
-        if (shippingDetail != null && "vnpay".equalsIgnoreCase(shippingDetail.getPaymentMethod())) {
+        if (shippingDetail != null && ("vnpay".equalsIgnoreCase(shippingDetail.getPaymentMethod())
+                || "sepay".equalsIgnoreCase(shippingDetail.getPaymentMethod()))) {
             initialStatus = OrderStatus.PENDING_PAYMENT;
         }
 
         Order order = Order.builder()
+                .id(orderId)
                 .userId(userId)
                 .items(enrichedItems)
                 .shippingDetail(shippingDetail)
@@ -127,21 +147,14 @@ public class OrderServiceImpl implements OrderService {
                 .createdAt(LocalDateTime.now())
                 .build();
 
-        // 8. Persist order in isolated DB transaction (with compensating rollback if DB fails)
+        // 8. Persist order and record outbox event atomically in DB transaction (with compensating rollback if DB fails)
         Order savedOrder;
         try {
-            savedOrder = orderPersistenceService.saveOrder(order);
+            savedOrder = orderPersistenceService.saveOrderAndRecordOutbox(order);
         } catch (Exception e) {
-            log.error("Failed to persist order in database, triggering compensating rollback for reserved stock...", e);
-            rollbackStockReservation(successfullyReservedItems);
+            log.error("Failed to persist order in database, triggering compensating rollback for reserved items...", e);
+            rollbackReservation(successfullyReservedItems);
             throw e;
-        }
-
-        // 9. Publish order created event (after DB transaction is committed)
-        try {
-            orderPublisher.publishOrderCreated(savedOrder);
-        } catch (Exception e) {
-            log.error("Failed to publish order created event for order: {}", savedOrder.getId(), e);
         }
 
         // 10. Schedule payment timeout in Redis Delay Queue if order requires online payment
@@ -167,87 +180,93 @@ public class OrderServiceImpl implements OrderService {
         }
     }
     
-    private Map<UUID, PetDTO> fetchPetsData(Set<UUID> petIds) {
-        Map<UUID, PetDTO> petDTOMap = new HashMap<>();
+    private Map<UUID, CatalogItem> fetchPetsData(Set<UUID> petIds) {
+        Map<UUID, CatalogItem> petMap = new HashMap<>();
         for (UUID petId : petIds) {
             if (petId == null) continue;
             try {
-                PetDTO pet = petServiceClient.getPetById(petId);
+                CatalogItem pet = petServiceClient.getPetById(petId);
                 if (pet != null) {
-                    petDTOMap.put(petId, pet);
+                    petMap.put(petId, pet);
                 }
             } catch (Exception e) {
                 log.error("Failed to fetch pet: {}", petId, e);
             }
         }
-        return petDTOMap;
+        return petMap;
     }
     
-    private Map<UUID, ProductDTO> fetchProductsData(Set<UUID> productIds) {
-        Map<UUID, ProductDTO> productDTOMap = new HashMap<>();
+    private Map<UUID, CatalogItem> fetchProductsData(Set<UUID> productIds) {
+        Map<UUID, CatalogItem> productMap = new HashMap<>();
         for (UUID productId : productIds) {
             if (productId == null) continue;
             try {
-                ProductDTO product = petServiceClient.getProductById(productId);
+                CatalogItem product = petServiceClient.getProductById(productId);
                 if (product != null) {
-                    productDTOMap.put(productId, product);
+                    productMap.put(productId, product);
                 }
             } catch (Exception e) {
                 log.error("Failed to fetch product: {}", productId, e);
             }
         }
-        return productDTOMap;
+        return productMap;
     }
     
     private List<OrderItem> enrichOrderItems(
             List<OrderItem> items,
-            Map<UUID, PetDTO> petDTOMap,
-            Map<UUID, ProductDTO> productDTOMap) {
+            Map<UUID, CatalogItem> petMap,
+            Map<UUID, CatalogItem> productMap) {
         
         return items.stream()
                 .map(item -> {
                     if (item.getItemType() == ItemType.PET) {
-                        PetDTO pet = petDTOMap.get(item.getItemId());
+                        CatalogItem pet = petMap.get(item.getItemId());
                         if (pet == null) {
                             throw new IllegalArgumentException("Pet not found or unavailable: " + item.getItemId());
                         }
                         return OrderItem.builder()
                                 .itemType(ItemType.PET)
-                                .itemId(pet.getId())
-                                .itemName(pet.getName())
-                                .unitPrice(pet.getPrice())
+                                .itemId(pet.id())
+                                .itemName(pet.name())
+                                .unitPrice(pet.price())
                                 .quantity(item.getQuantity())
-                                .subtotalAmount(pet.getPrice() * item.getQuantity())
+                                .subtotalAmount(pet.price() * item.getQuantity())
                                 .build();
                     } else {
-                        ProductDTO product = productDTOMap.get(item.getItemId());
+                        CatalogItem product = productMap.get(item.getItemId());
                         if (product == null) {
                             throw new IllegalArgumentException("Product not found or unavailable: " + item.getItemId());
                         }
                         return OrderItem.builder()
                                 .itemType(ItemType.PRODUCT)
-                                .itemId(product.getId())
-                                .itemName(product.getName())
-                                .unitPrice(product.getPrice())
+                                .itemId(product.id())
+                                .itemName(product.name())
+                                .unitPrice(product.price())
                                 .quantity(item.getQuantity())
-                                .subtotalAmount(product.getPrice() * item.getQuantity())
+                                .subtotalAmount(product.price() * item.getQuantity())
                                 .build();
                     }
                 })
                 .collect(Collectors.toList());
     }
     
-    private void rollbackStockReservation(List<OrderItem> reservedItems) {
+    private void rollbackReservation(List<OrderItem> reservedItems) {
         if (reservedItems == null || reservedItems.isEmpty()) {
             return;
         }
-        log.warn("Rolling back stock reservation for {} items", reservedItems.size());
+        log.warn("Rolling back reservation for {} items", reservedItems.size());
         for (OrderItem item : reservedItems) {
             try {
-                petServiceClient.restoreStock(item.getItemId(), item.getQuantity());
-                log.info("Compensating action: restored {} units of product: {}", item.getQuantity(), item.getItemId());
+                if (item.getItemType() == ItemType.PRODUCT) {
+                    petServiceClient.restoreStock(item.getItemId(), item.getQuantity());
+                    log.info("Compensating action: restored {} units of product: {}", item.getQuantity(), item.getItemId());
+                } else if (item.getItemType() == ItemType.PET) {
+                    petServiceClient.restorePet(item.getItemId());
+                    log.info("Compensating action: restored pet: {}", item.getItemId());
+                }
             } catch (Exception e) {
-                log.error("Failed to rollback stock during compensating action for product: {}", item.getItemId(), e);
+                log.error("Failed to rollback item during compensating action: id={}, type={}",
+                        item.getItemId(), item.getItemType(), e);
             }
         }
     }
@@ -302,6 +321,19 @@ public class OrderServiceImpl implements OrderService {
     // Method to update order status from Kafka payment event with distributed locking
     @Transactional
     public void updateOrderStatusFromPayment(UUID orderId, OrderStatus newStatus) {
+        updateOrderStatusFromPayment(orderId, newStatus, null);
+    }
+
+    @Transactional
+    public void updateOrderStatusFromPayment(UUID orderId, OrderStatus newStatus, UUID eventId) {
+        UUID resolvedEventId = resolvePaymentEventId(eventId, orderId, paymentSucceededTopic);
+
+        if (processedEventRepository.existsByEventIdAndConsumerName(resolvedEventId, paymentConsumerName)) {
+            log.warn("Payment event {} already processed by {}, skipping payment update for order {}",
+                    resolvedEventId, paymentConsumerName, orderId);
+            return;
+        }
+
         RLock lock = redissonClient.getLock("order:lock:" + orderId);
         boolean acquired = false;
         try {
@@ -315,8 +347,12 @@ public class OrderServiceImpl implements OrderService {
             if (orderOpt.isPresent()) {
                 Order order = orderOpt.get();
                 if (order.getStatus() == OrderStatus.CANCELLED) {
-                    log.warn("Order {} was already CANCELLED (e.g. timed out). Ignoring payment status update to {}",
-                            orderId, newStatus);
+                    log.error("[CRITICAL ALERT] Order {} was already CANCELLED but received payment success! Transitioning to MANUAL_REFUND_NEEDED for admin intervention. Never restore to CONFIRM.", orderId);
+                    order.setStatus(OrderStatus.MANUAL_REFUND_NEEDED);
+                    order.setUpdatedAt(LocalDateTime.now());
+                    orderRepository.save(order);
+
+                    processedEventRepository.saveProcessedEvent(resolvedEventId, paymentConsumerName, paymentSucceededTopic, orderId.toString());
                     return;
                 }
                 order.setStatus(newStatus);
@@ -324,6 +360,16 @@ public class OrderServiceImpl implements OrderService {
                 orderRepository.save(order);
                 orderDelayQueueService.cancelPaymentTimeout(orderId);
                 log.info("Updated order {} status to {}", orderId, newStatus);
+
+                processedEventRepository.saveProcessedEvent(resolvedEventId, paymentConsumerName, paymentSucceededTopic, orderId.toString());
+
+                if (newStatus == OrderStatus.CONFIRM) {
+                    try {
+                        orderPublisher.publishOrderConfirmed(order);
+                    } catch (Exception e) {
+                        log.error("Failed to publish order confirmed event for order: {}", orderId, e);
+                    }
+                }
             } else {
                 log.error("Order not found for payment update: {}", orderId);
             }
@@ -344,6 +390,19 @@ public class OrderServiceImpl implements OrderService {
      */
     @Transactional
     public void cancelOrderDueToPaymentFailure(UUID orderId, String reason) {
+        cancelOrderDueToPaymentFailure(orderId, reason, null);
+    }
+
+    @Transactional
+    public void cancelOrderDueToPaymentFailure(UUID orderId, String reason, UUID eventId) {
+        UUID resolvedEventId = resolvePaymentEventId(eventId, orderId, paymentFailedTopic);
+
+        if (processedEventRepository.existsByEventIdAndConsumerName(resolvedEventId, paymentConsumerName)) {
+            log.warn("Payment event {} already processed by {}, skipping payment failure cancellation for order {}",
+                    resolvedEventId, paymentConsumerName, orderId);
+            return;
+        }
+
         Optional<Order> orderOpt = orderRepository.findById(orderId);
         if (orderOpt.isPresent()) {
             Order order = orderOpt.get();
@@ -354,6 +413,8 @@ public class OrderServiceImpl implements OrderService {
                 order.setUpdatedAt(LocalDateTime.now());
                 orderRepository.save(order);
                 orderDelayQueueService.cancelPaymentTimeout(orderId);
+
+                processedEventRepository.saveProcessedEvent(resolvedEventId, paymentConsumerName, paymentFailedTopic, orderId.toString());
                 
                 // Publish order cancelled event for other services (e.g., inventory service)
                 try {
@@ -371,6 +432,16 @@ public class OrderServiceImpl implements OrderService {
         }
     }
 
+
+    private UUID resolvePaymentEventId(UUID eventId, UUID orderId, String eventType) {
+        if (eventId != null) {
+            return eventId;
+        }
+        String source = (orderId != null ? orderId.toString() : "unknown") + ":" + eventType;
+        return UUID.nameUUIDFromBytes(source.getBytes(StandardCharsets.UTF_8));
+    }
+
+
     @Override
     @Transactional
     public Order updateOrderStatus(UUID orderId, OrderStatus status) {
@@ -380,6 +451,15 @@ public class OrderServiceImpl implements OrderService {
         order.setUpdatedAt(LocalDateTime.now());
         Order updatedOrder = orderRepository.save(order);
         log.info("Order status updated successfully - orderId: {}, newStatus: {}", orderId, status);
+
+        if (status == OrderStatus.CONFIRM) {
+            try {
+                orderPublisher.publishOrderConfirmed(updatedOrder);
+            } catch (Exception e) {
+                log.error("Failed to publish order confirmed event for order: {}", orderId, e);
+            }
+        }
+
         return updatedOrder;
     }
 

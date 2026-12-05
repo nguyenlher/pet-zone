@@ -6,7 +6,9 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import org.mockito.Mock;
+import static org.mockito.Mockito.any;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -14,13 +16,13 @@ import org.springframework.kafka.support.Acknowledgment;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.petstore.petservice.api.consumer.OrderEventConsumer;
-import com.petstore.petservice.domain.service.StockReservationService;
+import com.petstore.petservice.domain.service.OrderEventProcessingService;
 
 @ExtendWith(MockitoExtension.class)
 class OrderEventConsumerTest {
 
     @Mock
-    private StockReservationService stockReservationService;
+    private OrderEventProcessingService orderEventProcessingService;
 
     @Mock
     private Acknowledgment acknowledgment;
@@ -31,17 +33,16 @@ class OrderEventConsumerTest {
     @BeforeEach
     void setUp() {
         objectMapper = new ObjectMapper();
-        orderEventConsumer = new OrderEventConsumer(stockReservationService, objectMapper);
+        orderEventConsumer = new OrderEventConsumer(orderEventProcessingService, objectMapper);
     }
 
     @Test
-    @DisplayName("Should successfully deserialize order-cancelled message from order-service and restore stock for PRODUCT items")
-    void handleOrderCancelled_success_restoresProductStock() {
+    @DisplayName("Should successfully deserialize order-cancelled message and delegate to processing service")
+    void handleOrderCancelled_success_delegatesToProcessingService() {
         UUID orderId = UUID.randomUUID();
         UUID productId = UUID.randomUUID();
         UUID petId = UUID.randomUUID();
 
-        // Exact JSON format published by order-service OrderPublisherImpl (including extra fields)
         String payload = """
         {
             "orderId": "%s",
@@ -72,22 +73,50 @@ class OrderEventConsumerTest {
 
         orderEventConsumer.handleOrderCancelled(payload, acknowledgment);
 
-        // Verify stock restore was called for the PRODUCT with quantity 3
-        verify(stockReservationService).restoreStock(productId, 3);
-        // Verify stock restore was NOT called for PET
-        verify(stockReservationService, never()).restoreStock(petId, 1);
-        // Verify message was acknowledged
+        verify(orderEventProcessingService).processOrderCancelled(any());
         verify(acknowledgment).acknowledge();
     }
 
     @Test
-    @DisplayName("Should not acknowledge when deserialization fails due to corrupt payload")
+    @DisplayName("Should successfully deserialize order-confirmed message and delegate to processing service")
+    void handleOrderConfirmed_success_delegatesToProcessingService() {
+        UUID orderId = UUID.randomUUID();
+        UUID petId = UUID.randomUUID();
+
+        String payload = """
+        {
+            "orderId": "%s",
+            "userId": "%s",
+            "status": "CONFIRM",
+            "confirmedAt": "2026-09-20T12:00:00",
+            "items": [
+                {
+                    "itemType": "PET",
+                    "itemId": "%s",
+                    "itemName": "Golden Retriever Puppy",
+                    "quantity": 1
+                }
+            ]
+        }
+        """.formatted(orderId, UUID.randomUUID(), petId);
+
+        orderEventConsumer.handleOrderConfirmed(payload, acknowledgment);
+
+        verify(orderEventProcessingService).processOrderConfirmed(any());
+        verify(acknowledgment).acknowledge();
+    }
+
+    @Test
+    @DisplayName("Should throw exception and not acknowledge when deserialization fails")
     void handleOrderCancelled_invalidPayload_doesNotAcknowledge() {
         String corruptPayload = "INVALID_JSON";
 
-        orderEventConsumer.handleOrderCancelled(corruptPayload, acknowledgment);
+        assertThrows(RuntimeException.class, () -> 
+            orderEventConsumer.handleOrderCancelled(corruptPayload, acknowledgment)
+        );
 
-        verify(stockReservationService, never()).restoreStock(org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.anyInt());
+        verify(orderEventProcessingService, never()).processOrderCancelled(any());
         verify(acknowledgment, never()).acknowledge();
     }
 }
+

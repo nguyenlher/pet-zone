@@ -1,5 +1,6 @@
 package com.petstore.paymentservice.infra.entity;
 
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.UUID;
 
@@ -14,6 +15,8 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
+import jakarta.persistence.Version;
+import lombok.AccessLevel;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Getter;
@@ -28,7 +31,7 @@ import lombok.experimental.FieldDefaults;
 @Builder
 @AllArgsConstructor
 @NoArgsConstructor
-@FieldDefaults(level = lombok.AccessLevel.PRIVATE)
+@FieldDefaults(level = AccessLevel.PRIVATE)
 public class PaymentEntity {
 
     @Id
@@ -45,7 +48,26 @@ public class PaymentEntity {
     String transactionId;
 
     @Column(name = "amount", nullable = false)
-    double amount;
+    BigDecimal amount;
+
+    @Column(name = "currency", length = 10, nullable = false)
+    @Builder.Default
+    String currency = "VND";
+
+    @Column(name = "total_refunded_amount", nullable = false)
+    @Builder.Default
+    BigDecimal totalRefundedAmount = BigDecimal.ZERO;
+
+    @Column(name = "accumulated_paid_amount", nullable = false)
+    @Builder.Default
+    BigDecimal accumulatedPaidAmount = BigDecimal.ZERO;
+
+    @Column(name = "overpaid_amount", nullable = false)
+    @Builder.Default
+    BigDecimal overpaidAmount = BigDecimal.ZERO;
+
+    @Column(name = "payment_type", length = 30)
+    String paymentType;
 
     @Enumerated(EnumType.STRING)
     @Column(name = "payment_method", nullable = false)
@@ -54,6 +76,10 @@ public class PaymentEntity {
     @Enumerated(EnumType.STRING)
     @Column(name = "status", nullable = false)
     PaymentStatus status;
+
+    @Version
+    @Column(name = "version")
+    Integer version;
 
     @Column(name = "expired_at")
     LocalDateTime expiredAt;

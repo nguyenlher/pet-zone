@@ -120,7 +120,7 @@ export interface ShippingDetail {
   phone: string;
   address: string;
   city: string;
-  paymentMethod: 'COD' | 'VNPAY' | string;
+  paymentMethod: 'COD' | 'VNPAY' | 'SEPAY' | string;
 }
 
 export interface OrderItem {

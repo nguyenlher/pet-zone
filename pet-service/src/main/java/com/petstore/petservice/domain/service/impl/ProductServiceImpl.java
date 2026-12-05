@@ -13,7 +13,7 @@ import com.petstore.petservice.domain.model.enums.ProductCategory;
 import com.petstore.petservice.domain.model.enums.ProductStatus;
 import com.petstore.petservice.domain.repository.ProductRepository;
 import com.petstore.petservice.domain.service.ProductService;
-import com.petstore.petservice.exception.ResourceNotFoundException;
+import com.petstore.petservice.domain.exception.ResourceNotFoundException;
 
 import lombok.RequiredArgsConstructor;
 

@@ -30,6 +30,10 @@ spring:
     producer:
       key-serializer: org.apache.kafka.common.serialization.StringSerializer
       value-serializer: org.springframework.kafka.support.serializer.JsonSerializer
+      acks: all
+      retries: 2147483647
+      properties:
+        enable.idempotence: true
     concurrency: ${KAFKA_CONCURRENCY:3}
 
 server:
@@ -57,13 +61,22 @@ vnpay:
   command: pay
   order-type: other
 
+sepay:
+  account-number: ${SEPAY_ACCOUNT_NUMBER:0333898867}
+  bank-code: ${SEPAY_BANK_CODE:MBBank} # Mã ngân hàng (MBBank, Vietcombank, ACB, VPBank, TPBank...)
+  account-name: ${SEPAY_ACCOUNT_NAME:NGUYEN VAN A}
+  webhook-secret: ${SEPAY_WEBHOOK_SECRET:} # Lấy từ my.sepay.vn (Cấu hình Webhook HMAC-SHA256)
+  qr-template: ${SEPAY_QR_TEMPLATE:compact2} # Giao diện QR: compact, compact2, qr_only
+  content-prefix: ${SEPAY_CONTENT_PREFIX:PZ} # Tiền tố cú pháp chuyển khoản
+  qr-base-url: https://qr.sepay.vn/img
+
 app:
   kafka:
     topics:
       payment:
         succeeded: ${KAFKA_TOPIC_PAYMENT_SUCCEEDED:payment.succeeded}
         failed: ${KAFKA_TOPIC_PAYMENT_FAILED:payment.failed}
-        cancelled: ${KAFKA_TOPIC_PAYMENT_CANCELLED:${KAFKA_TOPIC_PAYMENT_CANCELED:payment.cancelled}}
+        cancelled: ${KAFKA_TOPIC_PAYMENT_CANCELLED:payment.cancelled}
 
 logging:
   level:

@@ -1,0 +1,29 @@
+package com.petstore.petservice.api.consumer.message;
+
+import java.time.Instant;
+import java.util.List;
+import java.util.UUID;
+
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+import lombok.AllArgsConstructor;
+import lombok.Builder;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
+
+@Getter
+@Setter
+@Builder
+@AllArgsConstructor
+@NoArgsConstructor
+@JsonIgnoreProperties(ignoreUnknown = true)
+public class OrderConfirmedMessage {
+    private UUID eventId;
+    private String traceId;
+    private Instant timestamp;
+    private UUID orderId;
+    private UUID userId;
+    private String status;
+    private List<OrderItemMessage> items;
+}
+

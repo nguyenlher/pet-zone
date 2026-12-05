@@ -8,7 +8,7 @@ import org.springframework.http.HttpStatusCode;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
 
-import com.petstore.notificationservice.infra.client.UserClient;
+import com.petstore.notificationservice.domain.client.UserClient;
 
 @Component
 public class UserClientImpl implements UserClient {

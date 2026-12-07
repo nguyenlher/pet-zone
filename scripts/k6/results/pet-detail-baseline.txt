@@ -1,0 +1,136 @@
+Unable to find image 'grafana/k6:latest' locally
+latest: Pulling from grafana/k6
+4f4fb700ef54: Pulling fs layer
+b46f6d67c0bc: Pulling fs layer
+e2de96513ba9: Pulling fs layer
+2fdc73d4d0db: Pulling fs layer
+4f4fb700ef54: Already exists
+b46f6d67c0bc: Download complete
+e2de96513ba9: Download complete
+44136fa355b3: Already exists
+e2de96513ba9: Pull complete
+b46f6d67c0bc: Pull complete
+ca3bf2ad0d23: Download complete
+2fdc73d4d0db: Download complete
+4f4fb700ef54: Pull complete
+2fdc73d4d0db: Pull complete
+Digest: sha256:3d8e5c7f1d53ec59408c2ffbd9943602a0985ffcbd4a2430ec00f3ffca89796e
+Status: Downloaded newer image for grafana/k6:latest
+
+         /\      Grafana   /‾‾/  
+    /\  /  \     |\  __   /  /   
+   /  \/    \    | |/ /  /   ‾‾\ 
+  /          \   |   (  |  (‾)  |
+ / __________ \  |_|\_\  \_____/ 
+
+
+     execution: local
+        script: -
+        output: -
+
+     scenarios: (100.00%) 1 scenario, 20 max VUs, 50s max duration (incl. graceful stop):
+              * pet_detail: 20 looping VUs for 20s (gracefulStop: 30s)
+
+
+running (01.0s), 20/20 VUs, 2273 complete and 0 interrupted iterations
+pet_detail   [   4% ] 20 VUs  00.9s/20s
+
+running (02.0s), 20/20 VUs, 7311 complete and 0 interrupted iterations
+pet_detail   [   9% ] 20 VUs  01.9s/20s
+
+running (03.0s), 20/20 VUs, 12885 complete and 0 interrupted iterations
+pet_detail   [  14% ] 20 VUs  02.9s/20s
+
+running (04.0s), 20/20 VUs, 18495 complete and 0 interrupted iterations
+pet_detail   [  19% ] 20 VUs  03.9s/20s
+
+running (05.0s), 20/20 VUs, 23619 complete and 0 interrupted iterations
+pet_detail   [  24% ] 20 VUs  04.9s/20s
+
+running (06.0s), 20/20 VUs, 28955 complete and 0 interrupted iterations
+pet_detail   [  29% ] 20 VUs  05.9s/20s
+
+running (07.0s), 20/20 VUs, 36242 complete and 0 interrupted iterations
+pet_detail   [  34% ] 20 VUs  06.9s/20s
+
+running (08.0s), 20/20 VUs, 44075 complete and 0 interrupted iterations
+pet_detail   [  39% ] 20 VUs  07.9s/20s
+
+running (09.0s), 20/20 VUs, 52448 complete and 0 interrupted iterations
+pet_detail   [  44% ] 20 VUs  08.9s/20s
+
+running (10.0s), 20/20 VUs, 61377 complete and 0 interrupted iterations
+pet_detail   [  49% ] 20 VUs  09.9s/20s
+
+running (11.0s), 20/20 VUs, 70361 complete and 0 interrupted iterations
+pet_detail   [  54% ] 20 VUs  10.9s/20s
+
+running (12.0s), 20/20 VUs, 80400 complete and 0 interrupted iterations
+pet_detail   [  59% ] 20 VUs  11.9s/20s
+
+running (13.0s), 20/20 VUs, 90604 complete and 0 interrupted iterations
+pet_detail   [  64% ] 20 VUs  12.9s/20s
+
+running (14.0s), 20/20 VUs, 101442 complete and 0 interrupted iterations
+pet_detail   [  69% ] 20 VUs  13.9s/20s
+
+running (15.0s), 20/20 VUs, 112661 complete and 0 interrupted iterations
+pet_detail   [  74% ] 20 VUs  14.9s/20s
+
+running (16.0s), 20/20 VUs, 123717 complete and 0 interrupted iterations
+pet_detail   [  79% ] 20 VUs  15.9s/20s
+
+running (17.0s), 20/20 VUs, 135591 complete and 0 interrupted iterations
+pet_detail   [  84% ] 20 VUs  16.9s/20s
+
+running (18.0s), 20/20 VUs, 147605 complete and 0 interrupted iterations
+pet_detail   [  89% ] 20 VUs  17.9s/20s
+
+running (19.0s), 20/20 VUs, 159809 complete and 0 interrupted iterations
+pet_detail   [  94% ] 20 VUs  18.9s/20s
+
+running (20.0s), 20/20 VUs, 170823 complete and 0 interrupted iterations
+pet_detail   [  99% ] 20 VUs  19.9s/20s
+
+
+  █ THRESHOLDS 
+
+    http_req_duration
+    ✓ 'p(95)<500' p(95)=4.26ms
+    ✓ 'p(99)<1000' p(99)=6.33ms
+
+    http_req_failed
+    ✓ 'rate<0.01' rate=0.00%
+
+
+  █ TOTAL RESULTS 
+
+    checks_total.......: 343303  17077.882995/s
+    checks_succeeded...: 100.00% 343303 out of 343303
+    checks_failed......: 0.00%   0 out of 343303
+
+    ✓ setup: list pets returns 200
+    ✓ status is 200
+    ✓ has X-Correlation-Id
+
+    HTTP
+    http_req_duration..............: avg=2.21ms min=492.77µs med=1.9ms  max=139.7ms  p(50)=1.9ms  p(95)=4.26ms p(99)=6.33ms
+      { expected_response:true }...: avg=2.21ms min=492.77µs med=1.9ms  max=139.7ms  p(50)=1.9ms  p(95)=4.26ms p(99)=6.33ms
+    http_req_failed................: 0.00%  0 out of 171652
+    http_reqs......................: 171652 8538.96637/s
+
+    EXECUTION
+    iteration_duration.............: avg=2.31ms min=570.71µs med=2.01ms max=140.02ms p(50)=2.01ms p(95)=4.41ms p(99)=6.49ms
+    iterations.....................: 171651 8538.916624/s
+    vus............................: 20     min=20          max=20
+    vus_max........................: 20     min=20          max=20
+
+    NETWORK
+    data_received..................: 153 MB 7.6 MB/s
+    data_sent......................: 20 MB  1.0 MB/s
+
+
+
+
+running (20.1s), 00/20 VUs, 171651 complete and 0 interrupted iterations
+pet_detail ✓ [ 100% ] 20 VUs  20s

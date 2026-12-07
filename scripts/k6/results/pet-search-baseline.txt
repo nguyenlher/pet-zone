@@ -1,0 +1,118 @@
+
+         /\      Grafana   /‾‾/  
+    /\  /  \     |\  __   /  /   
+   /  \/    \    | |/ /  /   ‾‾\ 
+  /          \   |   (  |  (‾)  |
+ / __________ \  |_|\_\  \_____/ 
+
+
+     execution: local
+        script: -
+        output: -
+
+     scenarios: (100.00%) 1 scenario, 10 max VUs, 50s max duration (incl. graceful stop):
+              * pet_search: 10 looping VUs for 20s (gracefulStop: 30s)
+
+
+running (01.0s), 10/10 VUs, 0 complete and 0 interrupted iterations
+pet_search   [   5% ] 10 VUs  01.0s/20s
+
+running (02.0s), 10/10 VUs, 0 complete and 0 interrupted iterations
+pet_search   [  10% ] 10 VUs  02.0s/20s
+
+running (03.0s), 10/10 VUs, 0 complete and 0 interrupted iterations
+pet_search   [  15% ] 10 VUs  03.0s/20s
+
+running (04.0s), 10/10 VUs, 0 complete and 0 interrupted iterations
+pet_search   [  20% ] 10 VUs  04.0s/20s
+
+running (05.0s), 10/10 VUs, 0 complete and 0 interrupted iterations
+pet_search   [  25% ] 10 VUs  05.0s/20s
+
+running (06.0s), 10/10 VUs, 0 complete and 0 interrupted iterations
+pet_search   [  30% ] 10 VUs  06.0s/20s
+
+running (07.0s), 10/10 VUs, 0 complete and 0 interrupted iterations
+pet_search   [  35% ] 10 VUs  07.0s/20s
+
+running (08.0s), 10/10 VUs, 0 complete and 0 interrupted iterations
+pet_search   [  40% ] 10 VUs  08.0s/20s
+
+running (09.0s), 10/10 VUs, 0 complete and 0 interrupted iterations
+pet_search   [  45% ] 10 VUs  09.0s/20s
+
+running (10.0s), 10/10 VUs, 0 complete and 0 interrupted iterations
+pet_search   [  50% ] 10 VUs  10.0s/20s
+
+running (11.0s), 10/10 VUs, 10 complete and 0 interrupted iterations
+pet_search   [  55% ] 10 VUs  11.0s/20s
+
+running (12.0s), 10/10 VUs, 10 complete and 0 interrupted iterations
+pet_search   [  60% ] 10 VUs  12.0s/20s
+
+running (13.0s), 10/10 VUs, 10 complete and 0 interrupted iterations
+pet_search   [  65% ] 10 VUs  13.0s/20s
+
+running (14.0s), 10/10 VUs, 10 complete and 0 interrupted iterations
+pet_search   [  70% ] 10 VUs  14.0s/20s
+
+running (15.0s), 10/10 VUs, 10 complete and 0 interrupted iterations
+pet_search   [  75% ] 10 VUs  15.0s/20s
+
+running (16.0s), 10/10 VUs, 10 complete and 0 interrupted iterations
+pet_search   [  80% ] 10 VUs  16.0s/20s
+
+running (17.0s), 10/10 VUs, 10 complete and 0 interrupted iterations
+pet_search   [  85% ] 10 VUs  17.0s/20s
+
+running (18.0s), 10/10 VUs, 10 complete and 0 interrupted iterations
+pet_search   [  90% ] 10 VUs  18.0s/20s
+
+running (19.0s), 10/10 VUs, 10 complete and 0 interrupted iterations
+pet_search   [  95% ] 10 VUs  19.0s/20s
+
+running (20.0s), 10/10 VUs, 10 complete and 0 interrupted iterations
+pet_search   [ 100% ] 10 VUs  20.0s/20s
+
+
+  █ THRESHOLDS 
+
+    http_req_duration
+    ✗ 'p(95)<500' p(95)=10.6s
+    ✗ 'p(99)<1000' p(99)=10.64s
+
+    http_req_failed
+    ✓ 'rate<0.01' rate=0.00%
+
+
+  █ TOTAL RESULTS 
+
+    checks_total.......: 40      1.935355/s
+    checks_succeeded...: 100.00% 40 out of 40
+    checks_failed......: 0.00%   0 out of 40
+
+    ✓ status is 200
+    ✓ has content
+
+    HTTP
+    http_req_duration..............: avg=10.32s min=10s med=10.32s max=10.65s p(50)=10.32s p(95)=10.6s p(99)=10.64s
+      { expected_response:true }...: avg=10.32s min=10s med=10.32s max=10.65s p(50)=10.32s p(95)=10.6s p(99)=10.64s
+    http_req_failed................: 0.00%  0 out of 20
+    http_reqs......................: 20     0.967678/s
+
+    EXECUTION
+    iteration_duration.............: avg=10.32s min=10s med=10.32s max=10.65s p(50)=10.32s p(95)=10.6s p(99)=10.64s
+    iterations.....................: 20     0.967678/s
+    vus............................: 10     min=10      max=10
+    vus_max........................: 10     min=10      max=10
+
+    NETWORK
+    data_received..................: 142 kB 6.9 kB/s
+    data_sent......................: 2.4 kB 116 B/s
+
+
+
+
+running (20.7s), 00/10 VUs, 20 complete and 0 interrupted iterations
+pet_search ✓ [ 100% ] 10 VUs  20s
+time="2026-12-07T09:48:14Z" level=error msg="thresholds on metrics 'http_req_duration' have been crossed"

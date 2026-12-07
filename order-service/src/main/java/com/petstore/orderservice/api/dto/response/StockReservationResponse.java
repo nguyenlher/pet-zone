@@ -14,8 +14,18 @@ import lombok.Setter;
 @NoArgsConstructor
 @AllArgsConstructor
 public class StockReservationResponse {
-    private boolean success;
+    /**
+     * Kept for backwards compatibility. pet-service currently returns
+     * {@code status=RESERVED} instead of a boolean, so success is derived
+     * from either field.
+     */
+    private Boolean success;
+    private String status;
     private String message;
     private UUID productId;
     private Integer quantity;
+
+    public boolean isSuccess() {
+        return Boolean.TRUE.equals(success) || "RESERVED".equalsIgnoreCase(status);
+    }
 }

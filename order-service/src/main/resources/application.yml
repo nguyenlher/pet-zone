@@ -67,3 +67,24 @@ app:
       payment-timeout-minutes: ${ORDER_PAYMENT_TIMEOUT_MINUTES:15}
       max-retry-attempts: ${ORDER_TIMEOUT_MAX_RETRY_ATTEMPTS:3}
       retry-delay-minutes: ${ORDER_TIMEOUT_RETRY_DELAY_MINUTES:1}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus
+  endpoint:
+    health:
+      show-details: always
+  metrics:
+    tags:
+      application: ${spring.application.name}
+    distribution:
+      percentiles-histogram:
+        http.server.requests: true
+      slo:
+        http.server.requests: 50ms,100ms,200ms,500ms,1s,2s
+
+logging:
+  pattern:
+    level: "%5p [cid:%X{correlationId:-}]"

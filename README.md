@@ -65,7 +65,8 @@
 ## Technologies Used
 
 ### Backend
-- **Framework**: Spring Boot 3.x / 4.x
+- **Framework**: Spring Boot 4.0.2 (all services)
+- **Spring Cloud**: 2025.1.5 (Spring Cloud Gateway 5.0.x)
 - **Language**: Java 21
 - **Database**: PostgreSQL 16
 - **Distributed Cache & Locking**: Redis 7, Redisson
@@ -73,6 +74,18 @@
 - **API Gateway**: Spring Cloud Gateway
 - **Security & IAM**: Keycloak, Spring Security, JWT
 - **Build Tool**: Maven
+
+| Runtime component | Version |
+|---|---|
+| Java | 21 |
+| Spring Boot | 4.0.2 |
+| Spring Framework | 7.0.x |
+| Spring Security | 7.0.x |
+| Spring Cloud / Gateway | 2025.1.5 / 5.0.x |
+| PostgreSQL | 16 |
+| Redis | 7 |
+| Apache Kafka | 7.6.0 (Confluent Platform) |
+| Keycloak | latest |
 
 ### Frontend
 - **Client App**: Next.js 15, React 19, TypeScript, Tailwind CSS, Three.js, Lucide React

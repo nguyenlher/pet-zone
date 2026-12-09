@@ -5,8 +5,10 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 
@@ -292,25 +294,15 @@ public class StatisticsServiceImpl implements StatisticsService {
         OrderClient.OrderStatisticDTO orderStats = orderClient.getOrderStatistics(startDate, endDate, limit);
         List<TopPet> topPets = new ArrayList<>();
 
+        // Fetch pet details once instead of calling pet-service for every pet (N+1 -> 1).
+        Map<String, PetClient.TopPetDTO> petDetailById = fetchPetDetailMap();
+
         int rank = 1;
         if (orderStats != null && orderStats.topSellingPets() != null) {
             for (OrderClient.TopSellingPetDTO pet : orderStats.topSellingPets()) {
-                String imageUrl = "";
-                Double price = 0.0;
-                try {
-                    PetClient.PetStatisticDTO petStats = petClient.getPetStatistics(1);
-                    if (petStats != null && petStats.topViewedPets() != null) {
-                        for (PetClient.TopPetDTO p : petStats.topViewedPets()) {
-                            if (p.id() != null && p.id().equals(pet.petId())) {
-                                imageUrl = p.imageUrl() != null ? p.imageUrl() : "";
-                                price = p.price() != null ? p.price() : 0.0;
-                                break;
-                            }
-                        }
-                    }
-                } catch (Exception e) {
-                    log.warn("Failed to fetch pet details for petId: {}", pet.petId(), e);
-                }
+                PetClient.TopPetDTO petDetail = petDetailById.get(pet.petId());
+                String imageUrl = petDetail != null && petDetail.imageUrl() != null ? petDetail.imageUrl() : "";
+                Double price = petDetail != null && petDetail.price() != null ? petDetail.price() : 0.0;
 
                 UUID petUuid;
                 try {
@@ -332,6 +324,29 @@ public class StatisticsServiceImpl implements StatisticsService {
         }
 
         return new PageImpl<>(topPets, pageable, topPets.size());
+    }
+
+    /**
+     * Loads pet details once and indexes them by pet id. Previously this lookup was done
+     * inside the top-selling loop, producing one HTTP call per pet.
+     */
+    private Map<String, PetClient.TopPetDTO> fetchPetDetailMap() {
+        try {
+            PetClient.PetStatisticDTO petStats = petClient.getPetStatistics(1);
+            if (petStats == null || petStats.topViewedPets() == null) {
+                return Collections.emptyMap();
+            }
+            Map<String, PetClient.TopPetDTO> petDetailById = new HashMap<>();
+            for (PetClient.TopPetDTO petDetail : petStats.topViewedPets()) {
+                if (petDetail != null && petDetail.id() != null) {
+                    petDetailById.putIfAbsent(petDetail.id(), petDetail);
+                }
+            }
+            return petDetailById;
+        } catch (Exception e) {
+            log.warn("Failed to fetch pet details for top selling pets", e);
+            return Collections.emptyMap();
+        }
     }
 
     @Override

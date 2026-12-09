@@ -11,6 +11,8 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
+import org.springframework.cache.annotation.CacheEvict;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
@@ -52,6 +54,7 @@ public class PetServiceImpl implements PetService {
     }
 
     @Override
+    @CacheEvict(value = "pet:detail:v1", key = "#id")
     @Transactional
     public Pet update(UUID id, Pet pet) {
         Pet existingPet = petRepository.findById(id)
@@ -80,6 +83,7 @@ public class PetServiceImpl implements PetService {
     }
 
     @Override
+    @Cacheable(value = "pet:detail:v1", key = "#id", unless = "#result == null")
     @Transactional(readOnly = true)
     public Pet getById(UUID id) {
         Pet pet = petRepository.findById(id)
@@ -180,6 +184,7 @@ public class PetServiceImpl implements PetService {
     }
 
     @Override
+    @CacheEvict(value = "pet:detail:v1", key = "#id")
     @Transactional
     public void updateStatus(UUID id, PetStatus status) {
         Pet pet = petRepository.findById(id)
@@ -199,6 +204,7 @@ public class PetServiceImpl implements PetService {
     }
 
     @Override
+    @CacheEvict(value = "pet:detail:v1", key = "#id")
     @Transactional
     public void delete(UUID id) {
         if (!petRepository.existsById(id)) {
@@ -208,6 +214,7 @@ public class PetServiceImpl implements PetService {
     }
 
     @Override
+    @CacheEvict(value = "pet:detail:v1", key = "#model3d.petId")
     @Transactional
     public Pet3DModel save3DModel(Pet3DModel model3d) {
         petRepository.findById(model3d.getPetId())

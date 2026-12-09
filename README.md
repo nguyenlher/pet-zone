@@ -244,6 +244,34 @@ npm run dev
 
 ---
 
+## Observability & Performance
+
+Pet, order and gateway services expose Micrometer metrics at
+`/actuator/prometheus` and propagate an `X-Correlation-Id` across HTTP calls.
+
+- **Prometheus**: <http://localhost:9090>
+- **Grafana**: <http://localhost:3001> (`admin` / `admin`)
+- **Dashboard**: "Pet Zone - Service Observability"
+
+Measured on a local run (k6, 2026-12-07):
+- `GET /public/pets/{id}` with Redis cache: p95 4.26ms → 3.93ms, 8,539 → 8,993 req/s
+- `GET /public/pets/filter` with trigram index: p95 29.37ms → 3.09ms (~9.5x) on 50k rows
+- `POST /public/order/create`: 299.64 req/s, p95 25.12ms, 0% errors (5 VUs/15s)
+
+Load tests and the measurement workflow live in:
+- [`docs/OBSERVABILITY_AND_LOAD_TEST.md`](docs/OBSERVABILITY_AND_LOAD_TEST.md)
+- [`docs/BENCHMARK_RESULTS.md`](docs/BENCHMARK_RESULTS.md)
+- [`scripts/k6/`](scripts/k6)
+
+```bash
+docker compose up -d prometheus grafana
+docker run --rm -i --network pet-zone_super-petmark-3d-network \
+  -e BASE_URL=http://pet-service:8082 \
+  grafana/k6 run - < scripts/k6/pet-detail.js
+```
+
+---
+
 ## Endpoints & Ports
 
 ### Backend Services
@@ -266,6 +294,8 @@ npm run dev
 | **Kafka UI** | 8080 | http://localhost:8080 | - |
 | **PostgreSQL** | 5433 | localhost:5433 | `postgres` / `postgres` |
 | **Redis** | 6379 | localhost:6379 | - |
+| **Prometheus** | 9090 | http://localhost:9090 | - |
+| **Grafana** | 3001 | http://localhost:3001 | `admin` / `admin` |
 
 ### Frontend Applications
 

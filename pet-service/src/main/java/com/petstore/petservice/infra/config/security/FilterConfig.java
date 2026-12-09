@@ -58,6 +58,14 @@ public class FilterConfig extends OncePerRequestFilter {
         String method = request.getMethod();
         log.debug("FilterConfig - Processing request: {} {}", method, path);
 
+        // 0. Observability endpoints - no JWT / API key required.
+        // In production, prefer exposing actuator on a separate management port
+        // or restricting it at the network layer instead of making it public.
+        if (path.startsWith("/actuator")) {
+            filterChain.doFilter(request, response);
+            return;
+        }
+
         // 1. Public read-only endpoints - No authentication required
         if (path.startsWith("/public") && "GET".equalsIgnoreCase(method)) {
             log.debug("FilterConfig - Allowing public read-only access: {}", path);

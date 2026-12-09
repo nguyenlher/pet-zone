@@ -5,10 +5,12 @@ on:
     branches:
       - main
       - master
+      - develop
   pull_request:
     branches:
       - main
       - master
+      - develop
   workflow_dispatch:
 
 concurrency:
@@ -133,17 +135,17 @@ jobs:
       fail-fast: false
       matrix:
         frontend:
-          - frontend-client-nextjs
+          - frontend-client
           - frontend-admin
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Set up Node.js 20
+      - name: Set up Node.js 22
         uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          node-version: '22'
           cache: 'npm'
           cache-dependency-path: '${{ matrix.frontend }}/package-lock.json'
 
@@ -153,7 +155,6 @@ jobs:
 
       - name: Run ESLint
         working-directory: ./${{ matrix.frontend }}
-        continue-on-error: true
         run: npm run lint
 
       - name: Build Frontend App
@@ -172,7 +173,9 @@ jobs:
         run: docker compose config -q
 
       - name: Build Docker Images
-        run: docker compose build --parallel
+        # Sequential builds avoid Maven Central 429 rate limits from 7 parallel
+        # multi-stage image builds downloading the same parent POM.
+        run: docker compose build
 
   ci-success:
     name: CI Pipeline Status

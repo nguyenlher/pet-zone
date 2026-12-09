@@ -12,9 +12,9 @@ const formatVND = (amount) => {
 };
 
 export default function ProductDetailDrawer({ product, onClose, onEdit, onDelete }) {
-  if (!product) return null;
-
   const [activeImageIndex, setActiveImageIndex] = useState(0);
+
+  if (!product) return null;
 
   // Extract all product image URLs
   const allImages = [

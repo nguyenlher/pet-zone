@@ -3,6 +3,9 @@ package com.petstore.petservice.domain.service.impl;
 import java.util.List;
 import java.util.UUID;
 
+import org.springframework.cache.annotation.CacheEvict;
+import org.springframework.cache.annotation.Cacheable;
+import org.springframework.cache.annotation.Caching;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
@@ -24,12 +27,21 @@ public class ProductServiceImpl implements ProductService {
     private final ProductRepository petProductRepository;
     
     @Override
+    @Caching(evict = {
+            @CacheEvict(value = "product:top-selling:v1", allEntries = true),
+            @CacheEvict(value = "product:top-rated:v1", allEntries = true)
+    })
     @Transactional
     public Product createProduct(Product petProduct) {
         return petProductRepository.save(petProduct);
     }
     
     @Override
+    @Caching(evict = {
+            @CacheEvict(value = "product:detail:v1", key = "#id"),
+            @CacheEvict(value = "product:top-selling:v1", allEntries = true),
+            @CacheEvict(value = "product:top-rated:v1", allEntries = true)
+    })
     @Transactional
     public Product updateProduct(UUID id, Product petProduct) {
         if (!petProductRepository.existsById(id)) {
@@ -40,6 +52,7 @@ public class ProductServiceImpl implements ProductService {
     }
     
     @Override
+    @Cacheable(value = "product:detail:v1", key = "#id", unless = "#result == null")
     @Transactional(readOnly = true)
     public Product getProductById(UUID id) {
         return petProductRepository.findById(id)
@@ -97,18 +110,25 @@ public class ProductServiceImpl implements ProductService {
     }
     
     @Override
+    @Cacheable(value = "product:top-selling:v1", key = "#limit", unless = "#result == null")
     @Transactional(readOnly = true)
     public List<Product> getTopSellingProducts(int limit) {
         return petProductRepository.findTopSellingProducts(limit);
     }
     
     @Override
+    @Cacheable(value = "product:top-rated:v1", key = "#limit", unless = "#result == null")
     @Transactional(readOnly = true)
     public List<Product> getTopRatedProducts(int limit) {
         return petProductRepository.findTopRatedProducts(limit);
     }
     
     @Override
+    @Caching(evict = {
+            @CacheEvict(value = "product:detail:v1", key = "#id"),
+            @CacheEvict(value = "product:top-selling:v1", allEntries = true),
+            @CacheEvict(value = "product:top-rated:v1", allEntries = true)
+    })
     @Transactional
     public void deleteProduct(UUID id) {
         if (!petProductRepository.existsById(id)) {
@@ -118,6 +138,11 @@ public class ProductServiceImpl implements ProductService {
     }
     
     @Override
+    @Caching(evict = {
+            @CacheEvict(value = "product:detail:v1", key = "#id"),
+            @CacheEvict(value = "product:top-selling:v1", allEntries = true),
+            @CacheEvict(value = "product:top-rated:v1", allEntries = true)
+    })
     @Transactional
     public Product updateStock(UUID id, Integer quantity) {
         Product product = getProductById(id);
@@ -134,6 +159,11 @@ public class ProductServiceImpl implements ProductService {
     }
     
     @Override
+    @Caching(evict = {
+            @CacheEvict(value = "product:detail:v1", key = "#id"),
+            @CacheEvict(value = "product:top-selling:v1", allEntries = true),
+            @CacheEvict(value = "product:top-rated:v1", allEntries = true)
+    })
     @Transactional
     public Product incrementSoldCount(UUID id, Integer quantity) {
         Product product = getProductById(id);

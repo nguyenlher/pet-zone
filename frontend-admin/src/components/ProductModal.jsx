@@ -74,7 +74,7 @@ export default function ProductModal({ isOpen, onClose, onSubmit, initialData = 
         formData.append('folder', 'products');
 
         const response = await axios.post(
-          `${import.meta.env.VITE_API_BASE_URL || 'http://localhost:8090'}/api/media/upload-image`,
+          `${process.env.NEXT_PUBLIC_API_GATEWAY_URL || 'http://localhost:8090'}/api/media/upload-image`,
           formData,
           {
             headers: { 'Content-Type': 'multipart/form-data' },

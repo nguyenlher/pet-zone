@@ -1,34 +1,14 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { X } from 'lucide-react';
 
 export default function CustomerModal({ isOpen, onClose, onSubmit, initialData = null, title = "Add Customer" }) {
   const [formData, setFormData] = useState({
-    firstName: '',
-    lastName: '',
-    email: '',
-    phoneNumber: '',
+    firstName: initialData?.firstName || '',
+    lastName: initialData?.lastName || '',
+    email: initialData?.email || '',
+    phoneNumber: initialData?.phoneNumber || '',
     password: '',
   });
-
-  useEffect(() => {
-    if (initialData) {
-      setFormData({
-        firstName: initialData.firstName || '',
-        lastName: initialData.lastName || '',
-        email: initialData.email || '',
-        phoneNumber: initialData.phoneNumber || '',
-        password: '',
-      });
-    } else {
-      setFormData({
-        firstName: '',
-        lastName: '',
-        email: '',
-        phoneNumber: '',
-        password: '',
-      });
-    }
-  }, [initialData, isOpen]);
 
   if (!isOpen) return null;
 

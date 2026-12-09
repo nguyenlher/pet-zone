@@ -268,7 +268,7 @@ export default function PetModal({ isOpen, onClose, onSubmit, initialData = null
           formDataObj.append('folder', 'pets');
 
           const response = await axios.post(
-            `${import.meta.env.VITE_API_BASE_URL || 'http://localhost:8090'}/api/media/upload-image`,
+            `${process.env.NEXT_PUBLIC_API_GATEWAY_URL || 'http://localhost:8090'}/api/media/upload-image`,
             formDataObj,
             {
               headers: { 'Content-Type': 'multipart/form-data' },
@@ -288,7 +288,7 @@ export default function PetModal({ isOpen, onClose, onSubmit, initialData = null
         formDataObj.append('publicId', `pet_model_${Date.now()}`);
 
         const response = await axios.post(
-          `${import.meta.env.VITE_API_BASE_URL || 'http://localhost:8090'}/api/media/upload-model`,
+          `${process.env.NEXT_PUBLIC_API_GATEWAY_URL || 'http://localhost:8090'}/api/media/upload-model`,
           formDataObj,
           {
             headers: { 'Content-Type': 'multipart/form-data' },

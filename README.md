@@ -51,8 +51,8 @@
 
 ### Frontend Applications
 
-- **Frontend Client (Next.js)** - Customer-facing web application built with Next.js 15 App Router, React 19, Tailwind CSS, and Three.js 3D viewer.
-- **Frontend Admin** - Administrative management dashboard built with React, Vite, and Recharts.
+- **Frontend Client (Next.js)** - Customer-facing web application built with Next.js 16 App Router, React 19, Tailwind CSS, and Three.js 3D viewer.
+- **Frontend Admin** - Administrative management dashboard built with Next.js 16 App Router, React 19, and Recharts.
 
 ### Infrastructure Services
 
@@ -65,7 +65,8 @@
 ## Technologies Used
 
 ### Backend
-- **Framework**: Spring Boot 3.x / 4.x
+- **Framework**: Spring Boot 4.0.2 (all services)
+- **Spring Cloud**: 2025.1.5 (Spring Cloud Gateway 5.0.x)
 - **Language**: Java 21
 - **Database**: PostgreSQL 16
 - **Distributed Cache & Locking**: Redis 7, Redisson
@@ -74,9 +75,21 @@
 - **Security & IAM**: Keycloak, Spring Security, JWT
 - **Build Tool**: Maven
 
+| Runtime component | Version |
+|---|---|
+| Java | 21 |
+| Spring Boot | 4.0.2 |
+| Spring Framework | 7.0.x |
+| Spring Security | 7.0.x |
+| Spring Cloud / Gateway | 2025.1.5 / 5.0.x |
+| PostgreSQL | 16 |
+| Redis | 7 |
+| Apache Kafka | 7.6.0 (Confluent Platform) |
+| Keycloak | latest |
+
 ### Frontend
-- **Client App**: Next.js 15, React 19, TypeScript, Tailwind CSS, Three.js, Lucide React
-- **Admin App**: React 19, Vite, Tailwind CSS, Recharts, Axios, React Router DOM
+- **Client App**: Next.js 16, React 19, TypeScript, Tailwind CSS, Three.js, Lucide React
+- **Admin App**: Next.js 16 App Router, React 19, TypeScript, Tailwind CSS, Recharts, Axios
 
 ### DevOps & Cloud
 - **Containerization**: Docker & Docker Compose
@@ -96,8 +109,8 @@ pet-zone/
 ├── payment-service/          # VNPay & transaction payment service (Port 8085)
 ├── notification-service/     # Event-driven email notification service (Port 8086)
 ├── statistics-service/       # Business analytics & revenue metrics service (Port 8087)
-├── frontend-client-nextjs/   # Modern Customer Frontend (Next.js 15 App Router)
-├── frontend-admin/           # Administrative Dashboard (React + Vite)
+├── frontend-client/          # Modern Customer Frontend (Next.js 16 App Router)
+├── frontend-admin/           # Administrative Dashboard (Next.js 16 App Router)
 ├── postgres-init/            # PostgreSQL database initialization scripts
 ├── docker-compose.yml        # Docker orchestration compose file
 └── .env                      # Environment variables configuration
@@ -203,11 +216,19 @@ cd pet-service
 mvn spring-boot:run
 ```
 
+### Deployment (VPS + GHCR + Cloudflare Tunnel)
+
+Production images are built for `linux/arm64` in GitHub Actions, pushed to GHCR,
+and run with `docker-compose.deploy.yml` on a single OCI Ampere A1 host. Cloudflare
+Tunnel is the only public entry point.
+
+Full runbook: [`docs/DEPLOY_GHCR_CLOUDFLARE.md`](docs/DEPLOY_GHCR_CLOUDFLARE.md).
+
 ### Option 3: Run Frontend Applications Locally
 
 #### Customer Frontend (Next.js):
 ```bash
-cd frontend-client-nextjs
+cd frontend-client
 npm install
 npm run dev
 ```
@@ -219,7 +240,35 @@ cd frontend-admin
 npm install
 npm run dev
 ```
-> Access dashboard at: **http://localhost:5173**
+> Access dashboard at: **http://localhost:3001**
+
+---
+
+## Observability & Performance
+
+Pet, order and gateway services expose Micrometer metrics at
+`/actuator/prometheus` and propagate an `X-Correlation-Id` across HTTP calls.
+
+- **Prometheus**: <http://localhost:9090>
+- **Grafana**: <http://localhost:3001> (`admin` / `admin`)
+- **Dashboard**: "Pet Zone - Service Observability"
+
+Measured on a local run (k6, 2026-12-07):
+- `GET /public/pets/{id}` with Redis cache: p95 4.26ms → 3.93ms, 8,539 → 8,993 req/s
+- `GET /public/pets/filter` with trigram index: p95 29.37ms → 3.09ms (~9.5x) on 50k rows
+- `POST /public/order/create`: 299.64 req/s, p95 25.12ms, 0% errors (5 VUs/15s)
+
+Load tests and the measurement workflow live in:
+- [`docs/OBSERVABILITY_AND_LOAD_TEST.md`](docs/OBSERVABILITY_AND_LOAD_TEST.md)
+- [`docs/BENCHMARK_RESULTS.md`](docs/BENCHMARK_RESULTS.md)
+- [`scripts/k6/`](scripts/k6)
+
+```bash
+docker compose up -d prometheus grafana
+docker run --rm -i --network pet-zone_super-petmark-3d-network \
+  -e BASE_URL=http://pet-service:8082 \
+  grafana/k6 run - < scripts/k6/pet-detail.js
+```
 
 ---
 
@@ -245,13 +294,15 @@ npm run dev
 | **Kafka UI** | 8080 | http://localhost:8080 | - |
 | **PostgreSQL** | 5433 | localhost:5433 | `postgres` / `postgres` |
 | **Redis** | 6379 | localhost:6379 | - |
+| **Prometheus** | 9090 | http://localhost:9090 | - |
+| **Grafana** | 3001 | http://localhost:3001 | `admin` / `admin` |
 
 ### Frontend Applications
 
 | Application | Port | Local URL | Technology |
 |-------------|------|-----------|------------|
-| **Client App** | 3000 | http://localhost:3000 | Next.js 15, Three.js 3D |
-| **Admin Dashboard** | 5173 | http://localhost:5173 | React, Vite, Recharts |
+| **Client App** | 3000 | http://localhost:3000 | Next.js 16, Three.js 3D |
+| **Admin Dashboard** | 3001 | http://localhost:3001 | Next.js 16, Recharts |
 
 ---
 

@@ -76,17 +76,19 @@ public class RedisConfig {
 
         return RedisCacheManager.builder(connectionFactory)
                 .cacheDefaults(config)
-                .withCacheConfiguration("dashboard:summary", 
-                        config.entryTtl(Duration.ofMinutes(10)))
-                .withCacheConfiguration("revenue:stats", 
-                        config.entryTtl(Duration.ofMinutes(10)))
-                .withCacheConfiguration("order:stats", 
-                        config.entryTtl(Duration.ofMinutes(10)))
-                .withCacheConfiguration("top:pets", 
-                        config.entryTtl(Duration.ofMinutes(15)))
-                .withCacheConfiguration("sales:chart", 
-                        config.entryTtl(Duration.ofMinutes(10)))
-                .withCacheConfiguration("payment:methods", 
+                // Financial/order aggregates: keep stale window short.
+                .withCacheConfiguration("dashboard:summary",
+                        config.entryTtl(Duration.ofMinutes(5)))
+                .withCacheConfiguration("revenue:stats",
+                        config.entryTtl(Duration.ofMinutes(5)))
+                .withCacheConfiguration("order:stats",
+                        config.entryTtl(Duration.ofMinutes(5)))
+                .withCacheConfiguration("sales:chart",
+                        config.entryTtl(Duration.ofMinutes(5)))
+                .withCacheConfiguration("payment:methods",
+                        config.entryTtl(Duration.ofMinutes(5)))
+                // Derived rankings can tolerate a slightly longer window.
+                .withCacheConfiguration("top:pets",
                         config.entryTtl(Duration.ofMinutes(10)))
                 .build();
     }

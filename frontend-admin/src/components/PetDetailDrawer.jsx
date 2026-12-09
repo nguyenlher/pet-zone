@@ -12,9 +12,9 @@ const formatVND = (amount) => {
 };
 
 export default function PetDetailDrawer({ pet, onClose, onEdit, onDelete }) {
-  if (!pet) return null;
-
   const [activeImageIndex, setActiveImageIndex] = useState(0);
+
+  if (!pet) return null;
 
   // Collect all available pet images
   const allImages = [

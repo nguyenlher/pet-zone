@@ -1,3 +1,5 @@
+'use client';
+
 // src/pages/OrdersPage.jsx
 import { useState, useMemo } from 'react';
 import { ShoppingCart, CheckCircle2, Clock } from 'lucide-react';

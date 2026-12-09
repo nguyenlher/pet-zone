@@ -155,7 +155,7 @@ export default function LoginPage() {
           <div className="flex justify-center pt-2">
             <Turnstile
               ref={turnstileRef}
-              siteKey={import.meta.env.VITE_CAPTCHA_SITE_KEY || '1x00000000000000000000AA'}
+              siteKey={process.env.NEXT_PUBLIC_CAPTCHA_SITE_KEY || '1x00000000000000000000AA'}
               onSuccess={(token) => {
                 setCaptchaToken(token);
                 setError('');

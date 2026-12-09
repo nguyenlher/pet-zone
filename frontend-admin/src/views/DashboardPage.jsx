@@ -1,3 +1,5 @@
+'use client';
+
 // src/pages/DashboardPage.jsx
 import { useMemo } from 'react';
 import { 

@@ -1,3 +1,5 @@
+'use client';
+
 // src/components/SalesChart.jsx
 import { useState, useMemo } from 'react';
 import {
@@ -9,12 +11,12 @@ import { useSalesChartData } from '../hooks/useStatistics';
 const CustomTooltip = ({ active, payload, label }) => {
   if (active && payload && payload.length) {
     return (
-      <div className="bg-black text-white px-3 py-2 rounded-none border border-neutral-800 shadow-xl text-xs font-mono">
-        <p className="font-bold mb-1 uppercase tracking-wider">{label}</p>
+      <div className="bg-[#1E1B18] text-white px-3.5 py-2.5 rounded-xl border border-white/10 shadow-xl text-xs">
+        <p className="font-bold mb-1">{label}</p>
         {payload.map((entry) => (
           <p key={entry.name} className="flex items-center justify-between gap-4">
-            <span className="text-neutral-400 capitalize">{entry.name}:</span>
-            <span className="font-bold">${entry.value?.toLocaleString()}</span>
+            <span className="text-white/70 capitalize">{entry.name}:</span>
+            <span className="font-bold">{entry.value?.toLocaleString('vi-VN')} đ</span>
           </p>
         ))}
       </div>
@@ -119,33 +121,33 @@ export default function SalesChart() {
 
   if (isLoading) {
     return (
-      <div className="bg-white rounded-lg border border-neutral-200 p-6 shadow-sm flex items-center justify-center h-96">
-        <div className="text-xs text-neutral-400 font-medium">Đang nạp dữ liệu biểu đồ...</div>
+      <div className="bg-white rounded-2xl border border-[#1E1B18]/10 p-6 shadow-[0_2px_10px_rgba(30,27,24,0.05)] flex items-center justify-center h-96">
+        <div className="text-xs text-[#5C5650] font-medium">Đang nạp dữ liệu biểu đồ...</div>
       </div>
     );
   }
 
   return (
-    <div className="bg-white rounded-lg border border-neutral-200 p-6 shadow-sm flex flex-col gap-5 select-none">
+    <div className="bg-white rounded-2xl border border-[#1E1B18]/10 p-6 shadow-[0_2px_10px_rgba(30,27,24,0.05)] flex flex-col gap-5 select-none">
       {/* Header */}
-      <div className="flex items-center justify-between pb-3 border-b border-neutral-100">
-        <h2 className="text-sm font-semibold text-neutral-900">Phân Tích Doanh Thu</h2>
+      <div className="flex items-center justify-between pb-3 border-b border-[#1E1B18]/10">
+        <h2 className="text-sm font-bold text-[#1E1B18]">Phân Tích Doanh Thu</h2>
         <div className="relative">
           <button
             onClick={() => setShowDropdown(!showDropdown)}
-            className="flex items-center gap-2 text-xs font-medium text-neutral-800 border border-neutral-200 rounded-md px-3 py-1.5 hover:bg-neutral-50 transition-colors duration-150 cursor-pointer bg-white"
+            className="flex items-center gap-2 text-xs font-semibold text-[#1E1B18] border border-[#1E1B18]/15 rounded-full px-3.5 py-1.5 hover:bg-[#F8F5F0] transition-colors duration-150 cursor-pointer bg-white"
           >
             <span>{range}</span>
-            <ChevronDown size={13} className="text-neutral-400" />
+            <ChevronDown size={13} className="text-[#5C5650]" />
           </button>
           {showDropdown && (
-            <div className="absolute right-0 top-9 bg-white border border-neutral-200 rounded-md shadow-lg z-10 min-w-[140px] p-1">
+            <div className="absolute right-0 top-9 bg-white border border-[#1E1B18]/10 rounded-xl shadow-lg z-10 min-w-[140px] p-1">
               {ranges.map((r) => (
                 <button
                   key={r}
                   onClick={() => { setRange(r); setShowDropdown(false); }}
-                  className={`block w-full text-left px-3 py-1.5 text-xs font-medium rounded-md hover:bg-neutral-100 transition-colors duration-150 cursor-pointer ${
-                    r === range ? 'bg-neutral-900 text-white font-semibold' : 'text-neutral-700'
+                  className={`block w-full text-left px-3 py-1.5 text-xs font-medium rounded-lg hover:bg-[#F8F5F0] transition-colors duration-150 cursor-pointer ${
+                    r === range ? 'bg-[#C85A32] text-white font-semibold hover:bg-[#C85A32]' : 'text-[#5C5650]'
                   }`}
                 >
                   {r}
@@ -160,10 +162,10 @@ export default function SalesChart() {
       <div className="flex items-center gap-6 flex-wrap">
         {metrics.map((metric) => (
           <div key={metric.label} className="flex flex-col gap-0.5">
-            <span className="text-xs text-neutral-500 font-medium">{metric.label}</span>
+            <span className="text-xs text-[#5C5650] font-medium">{metric.label}</span>
             <div className="flex items-center gap-2">
-              <span className="text-base font-bold text-neutral-900 font-mono tabular-nums tracking-tight">{metric.value}</span>
-              <span className={`text-xs font-mono font-medium flex items-center gap-0.5 ${metric.positive ? 'text-emerald-700' : 'text-neutral-500'}`}>
+              <span className="text-base font-bold text-[#1E1B18] tabular-nums tracking-tight">{metric.value}</span>
+              <span className={`text-xs font-semibold flex items-center gap-0.5 ${metric.positive ? 'text-[#2F6B4F]' : 'text-[#5C5650]'}`}>
                 <TrendingUp size={11} />
                 {metric.change}
               </span>
@@ -179,38 +181,38 @@ export default function SalesChart() {
             <AreaChart data={chartData} margin={{ top: 8, right: 8, left: -15, bottom: 0 }}>
               <defs>
                 <linearGradient id="incomeGrad" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="5%" stopColor="#000000" stopOpacity={0.2} />
-                  <stop offset="95%" stopColor="#000000" stopOpacity={0} />
+                  <stop offset="5%" stopColor="#C85A32" stopOpacity={0.25} />
+                  <stop offset="95%" stopColor="#C85A32" stopOpacity={0} />
                 </linearGradient>
                 <linearGradient id="expensesGrad" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="5%" stopColor="#737373" stopOpacity={0.15} />
-                  <stop offset="95%" stopColor="#737373" stopOpacity={0} />
+                  <stop offset="5%" stopColor="#2F6B4F" stopOpacity={0.18} />
+                  <stop offset="95%" stopColor="#2F6B4F" stopOpacity={0} />
                 </linearGradient>
               </defs>
-              <CartesianGrid strokeDasharray="3 3" stroke="#E5E5E5" />
-              <XAxis dataKey="date" tick={{ fontSize: 10, fill: '#737373' }} axisLine={false} tickLine={false} />
-              <YAxis tickFormatter={formatYAxis} tick={{ fontSize: 10, fill: '#737373' }} axisLine={false} tickLine={false} />
+              <CartesianGrid strokeDasharray="3 3" stroke="rgba(30,27,24,0.08)" />
+              <XAxis dataKey="date" tick={{ fontSize: 11, fill: '#5C5650' }} axisLine={false} tickLine={false} />
+              <YAxis tickFormatter={formatYAxis} tick={{ fontSize: 11, fill: '#5C5650' }} axisLine={false} tickLine={false} />
               <Tooltip content={<CustomTooltip />} />
-              <Area type="monotone" dataKey="income" stroke="#000000" strokeWidth={2} fill="url(#incomeGrad)" dot={false} activeDot={{ r: 4, fill: '#000000' }} />
-              <Area type="monotone" dataKey="expenses" stroke="#737373" strokeWidth={1.5} fill="url(#expensesGrad)" dot={false} activeDot={{ r: 4, fill: '#737373' }} />
+              <Area type="monotone" dataKey="income" stroke="#C85A32" strokeWidth={2.5} fill="url(#incomeGrad)" dot={false} activeDot={{ r: 4, fill: '#C85A32' }} />
+              <Area type="monotone" dataKey="expenses" stroke="#2F6B4F" strokeWidth={1.75} fill="url(#expensesGrad)" dot={false} activeDot={{ r: 4, fill: '#2F6B4F' }} />
             </AreaChart>
           </ResponsiveContainer>
         ) : (
-          <div className="flex items-center justify-center h-full text-xs font-mono text-neutral-400">
+          <div className="flex items-center justify-center h-full text-xs text-[#5C5650]">
             Không có dữ liệu trong khoảng thời gian đã chọn
           </div>
         )}
       </div>
 
       {/* Legend */}
-      <div className="flex items-center gap-5 pt-2 border-t border-neutral-100 text-xs">
+      <div className="flex items-center gap-5 pt-2 border-t border-[#1E1B18]/10 text-xs">
         <div className="flex items-center gap-2">
-          <div className="w-2.5 h-2.5 bg-black rounded-none" />
-          <span className="text-[11px] font-bold uppercase tracking-wider text-black">Doanh thu</span>
+          <div className="w-2.5 h-2.5 bg-[#C85A32] rounded-full" />
+          <span className="text-xs font-semibold text-[#1E1B18]">Doanh thu</span>
         </div>
         <div className="flex items-center gap-2">
-          <div className="w-2.5 h-2.5 bg-neutral-400 rounded-none" />
-          <span className="text-[11px] font-bold uppercase tracking-wider text-neutral-500">Chi phí</span>
+          <div className="w-2.5 h-2.5 bg-[#2F6B4F] rounded-full" />
+          <span className="text-xs font-semibold text-[#5C5650]">Chi phí</span>
         </div>
       </div>
     </div>

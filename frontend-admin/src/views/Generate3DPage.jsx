@@ -1,3 +1,5 @@
+'use client';
+
 // src/pages/Generate3DPage.jsx
 import { useState, useRef, useEffect } from 'react';
 import {

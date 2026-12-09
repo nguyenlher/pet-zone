@@ -1,3 +1,5 @@
+'use client';
+
 // src/pages/PetsPage.jsx
 import { useState, useMemo } from 'react';
 import { PawPrint, Plus, Dog, MoreVertical, Edit, Trash2, RotateCcw } from 'lucide-react';

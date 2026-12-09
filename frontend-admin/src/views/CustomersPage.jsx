@@ -1,3 +1,5 @@
+'use client';
+
 // src/pages/CustomersPage.jsx
 import { useState, useMemo } from 'react';
 import { Users, UserPlus, Plus, TrendingUp, MoreVertical, Edit, Trash2, RotateCcw } from 'lucide-react';

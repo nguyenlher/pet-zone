@@ -1,3 +1,5 @@
+'use client';
+
 // src/pages/ProductsPage.jsx
 import { useState, useMemo } from 'react';
 import { Package, Plus, ShoppingBag, TrendingUp, MoreVertical, Edit, Trash2, RotateCcw } from 'lucide-react';

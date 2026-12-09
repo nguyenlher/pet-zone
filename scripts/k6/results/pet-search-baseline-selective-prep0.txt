@@ -1,0 +1,117 @@
+
+         /\      Grafana   /‾‾/  
+    /\  /  \     |\  __   /  /   
+   /  \/    \    | |/ /  /   ‾‾\ 
+  /          \   |   (  |  (‾)  |
+ / __________ \  |_|\_\  \_____/ 
+
+
+     execution: local
+        script: -
+        output: -
+
+     scenarios: (100.00%) 1 scenario, 10 max VUs, 50s max duration (incl. graceful stop):
+              * pet_search: 10 looping VUs for 20s (gracefulStop: 30s)
+
+
+running (01.0s), 10/10 VUs, 287 complete and 0 interrupted iterations
+pet_search   [   5% ] 10 VUs  01.0s/20s
+
+running (02.0s), 10/10 VUs, 651 complete and 0 interrupted iterations
+pet_search   [  10% ] 10 VUs  02.0s/20s
+
+running (03.0s), 10/10 VUs, 1053 complete and 0 interrupted iterations
+pet_search   [  15% ] 10 VUs  03.0s/20s
+
+running (04.0s), 10/10 VUs, 1460 complete and 0 interrupted iterations
+pet_search   [  20% ] 10 VUs  04.0s/20s
+
+running (05.0s), 10/10 VUs, 1898 complete and 0 interrupted iterations
+pet_search   [  25% ] 10 VUs  05.0s/20s
+
+running (06.0s), 10/10 VUs, 2305 complete and 0 interrupted iterations
+pet_search   [  30% ] 10 VUs  06.0s/20s
+
+running (07.0s), 10/10 VUs, 2756 complete and 0 interrupted iterations
+pet_search   [  35% ] 10 VUs  07.0s/20s
+
+running (08.0s), 10/10 VUs, 3191 complete and 0 interrupted iterations
+pet_search   [  40% ] 10 VUs  08.0s/20s
+
+running (09.0s), 10/10 VUs, 3632 complete and 0 interrupted iterations
+pet_search   [  45% ] 10 VUs  09.0s/20s
+
+running (10.0s), 10/10 VUs, 4104 complete and 0 interrupted iterations
+pet_search   [  50% ] 10 VUs  10.0s/20s
+
+running (11.0s), 10/10 VUs, 4582 complete and 0 interrupted iterations
+pet_search   [  55% ] 10 VUs  11.0s/20s
+
+running (12.0s), 10/10 VUs, 5031 complete and 0 interrupted iterations
+pet_search   [  60% ] 10 VUs  12.0s/20s
+
+running (13.0s), 10/10 VUs, 5459 complete and 0 interrupted iterations
+pet_search   [  65% ] 10 VUs  13.0s/20s
+
+running (14.0s), 10/10 VUs, 5908 complete and 0 interrupted iterations
+pet_search   [  70% ] 10 VUs  14.0s/20s
+
+running (15.0s), 10/10 VUs, 6355 complete and 0 interrupted iterations
+pet_search   [  75% ] 10 VUs  15.0s/20s
+
+running (16.0s), 10/10 VUs, 6751 complete and 0 interrupted iterations
+pet_search   [  80% ] 10 VUs  16.0s/20s
+
+running (17.0s), 10/10 VUs, 7214 complete and 0 interrupted iterations
+pet_search   [  85% ] 10 VUs  17.0s/20s
+
+running (18.0s), 10/10 VUs, 7683 complete and 0 interrupted iterations
+pet_search   [  90% ] 10 VUs  18.0s/20s
+
+running (19.0s), 10/10 VUs, 8150 complete and 0 interrupted iterations
+pet_search   [  95% ] 10 VUs  19.0s/20s
+
+running (20.0s), 10/10 VUs, 8641 complete and 0 interrupted iterations
+pet_search   [ 100% ] 10 VUs  20.0s/20s
+
+
+  █ THRESHOLDS 
+
+    http_req_duration
+    ✓ 'p(95)<500' p(95)=29.37ms
+    ✓ 'p(99)<1000' p(99)=34.37ms
+
+    http_req_failed
+    ✓ 'rate<0.01' rate=0.00%
+
+
+  █ TOTAL RESULTS 
+
+    checks_total.......: 17302   864.70847/s
+    checks_succeeded...: 100.00% 17302 out of 17302
+    checks_failed......: 0.00%   0 out of 17302
+
+    ✓ status is 200
+    ✓ has content
+
+    HTTP
+    http_req_duration..............: avg=22.95ms min=14.73ms med=22.9ms  max=168.63ms p(50)=22.9ms  p(95)=29.37ms p(99)=34.37ms
+      { expected_response:true }...: avg=22.95ms min=14.73ms med=22.9ms  max=168.63ms p(50)=22.9ms  p(95)=29.37ms p(99)=34.37ms
+    http_req_failed................: 0.00%  0 out of 8651
+    http_reqs......................: 8651   432.354235/s
+
+    EXECUTION
+    iteration_duration.............: avg=23.1ms  min=14.84ms med=23.04ms max=169.33ms p(50)=23.04ms p(95)=29.58ms p(99)=34.65ms
+    iterations.....................: 8651   432.354235/s
+    vus............................: 10     min=10        max=10
+    vus_max........................: 10     min=10        max=10
+
+    NETWORK
+    data_received..................: 8.6 MB 432 kB/s
+    data_sent......................: 1.0 MB 51 kB/s
+
+
+
+
+running (20.0s), 00/10 VUs, 8651 complete and 0 interrupted iterations
+pet_search ✓ [ 100% ] 10 VUs  20s

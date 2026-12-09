@@ -14,6 +14,8 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
 import org.mockito.Mock;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.data.domain.Page;
@@ -196,6 +198,37 @@ class StatisticsServiceImplTest {
         assertThat(topPet.getQuantitySold()).isEqualTo(10L);
         assertThat(topPet.getTotalRevenue()).isEqualTo(500.0);
         assertThat(topPet.getRank()).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("getTopSellingPets should call PetClient once for the whole page (no N+1)")
+    void testGetTopSellingPetsFetchesPetDetailsOnce() {
+        UUID firstPetId = UUID.randomUUID();
+        UUID secondPetId = UUID.randomUUID();
+
+        OrderClient.TopSellingPetDTO firstPet =
+                new OrderClient.TopSellingPetDTO(firstPetId.toString(), "Fluffy", 10L, 500.0);
+        OrderClient.TopSellingPetDTO secondPet =
+                new OrderClient.TopSellingPetDTO(secondPetId.toString(), "Buddy", 8L, 400.0);
+        OrderClient.OrderStatisticDTO orderDto = new OrderClient.OrderStatisticDTO(
+                18L, 18L, 0L, 0L, Map.of(), List.of(firstPet, secondPet), null, null);
+
+        PetClient.TopPetDTO firstDetail =
+                new PetClient.TopPetDTO(firstPetId.toString(), "Fluffy", "http://image.1", 50.0, 100);
+        PetClient.TopPetDTO secondDetail =
+                new PetClient.TopPetDTO(secondPetId.toString(), "Buddy", "http://image.2", 60.0, 90);
+        PetClient.PetStatisticDTO petStats =
+                new PetClient.PetStatisticDTO(200L, 180L, 20L, 0L, List.of(firstDetail, secondDetail));
+
+        when(orderClient.getOrderStatistics(null, null, 10)).thenReturn(orderDto);
+        when(petClient.getPetStatistics(1)).thenReturn(petStats);
+
+        Page<TopPet> result = statisticsService.getTopSellingPets(10, null, null, PageRequest.of(0, 10));
+
+        assertThat(result.getContent()).hasSize(2);
+        assertThat(result.getContent().get(0).getImageUrl()).isEqualTo("http://image.1");
+        assertThat(result.getContent().get(1).getImageUrl()).isEqualTo("http://image.2");
+        verify(petClient, times(1)).getPetStatistics(1);
     }
 
     @Test

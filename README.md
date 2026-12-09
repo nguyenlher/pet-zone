@@ -216,6 +216,14 @@ cd pet-service
 mvn spring-boot:run
 ```
 
+### Deployment (VPS + GHCR + Cloudflare Tunnel)
+
+Production images are built for `linux/arm64` in GitHub Actions, pushed to GHCR,
+and run with `docker-compose.deploy.yml` on a single OCI Ampere A1 host. Cloudflare
+Tunnel is the only public entry point.
+
+Full runbook: [`docs/DEPLOY_GHCR_CLOUDFLARE.md`](docs/DEPLOY_GHCR_CLOUDFLARE.md).
+
 ### Option 3: Run Frontend Applications Locally
 
 #### Customer Frontend (Next.js):

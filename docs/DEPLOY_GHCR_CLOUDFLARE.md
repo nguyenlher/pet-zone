@@ -28,31 +28,77 @@ OCI A1 (Docker Compose)
 
 ## 1. Chuẩn bị VPS
 
-```bash
-# Ubuntu 24.04, user có sudo
-sudo apt update && sudo apt upgrade -y
-sudo apt install -y docker.io docker-compose-v2
-sudo usermod -aG docker "$USER"   # logout/login lại
+Máy mới (Ubuntu 22.04/24.04, user có sudo). Clone repo rồi chạy script bootstrap:
 
-docker version
-docker compose version
+```bash
+sudo apt update && sudo apt install -y git
+sudo mkdir -p /opt/pet-zone && sudo chown "$USER:$USER" /opt/pet-zone
+git clone https://github.com/nguyenlher/pet-zone.git /opt/pet-zone
+cd /opt/pet-zone
+sudo bash scripts/oci/bootstrap.sh
+newgrp docker   # hoặc logout/login để dùng docker không cần sudo
 ```
 
-Khuyến nghị:
-- SSH key only, tắt password login.
-- OCI Security List chỉ mở port 22.
-- Thêm swap 2 GB nếu RAM còn trống:
+`scripts/oci/bootstrap.sh` làm các việc sau, **idempotent** (chạy lại vô hại):
+
+- cài base tools: `curl`, `git`, `jq`, `htop`, `ncdu`...
+- cài Docker Engine + Compose plugin từ repo chính thức của Docker
+- bật Docker, log rotation `10 MB x 3 file`, `live-restore`
+- thêm user đăng nhập vào group `docker`
+- sysctl cho Kafka/Postgres: `vm.max_map_count`, `net.core.somaxconn`, `fs.file-max`
+- tạo swap tự động (xem bảng bên dưới)
+- tạo `/opt/pet-zone` và giao lại cho user
+
+Tuỳ chọn:
+
+```bash
+sudo bash scripts/oci/bootstrap.sh --no-swap      # không tạo swap
+sudo bash scripts/oci/bootstrap.sh --swap-size 2G # ép swap 2 GB
+sudo TZ=Asia/Ho_Chi_Minh bash scripts/oci/bootstrap.sh
+```
+
+### Swap
+
+Script chọn **một nửa RAM, kẹp trong khoảng 2-4 GB**:
+
+| RAM | Swap |
+|---|---|
+| 1 GB | 2 GB |
+| 2 GB | 2 GB |
+| 4 GB | 2 GB |
+| 6 GB | 3 GB |
+| 8 GB | 4 GB |
+| 12 GB (A1 free) | 4 GB |
+
+Chỉnh tay / chạy riêng:
+
+```bash
+sudo bash scripts/oci/setup-swap.sh 2G
+swapon --show
+free -h
+cat /proc/sys/vm/swappiness   # kỳ vọng: 10
+```
+
+`setup-swap.sh` tự thêm dòng `/swapfile none swap sw 0 0` vào `/etc/fstab` nên swap vẫn còn sau reboot.
+Muốn tạo lại với size khác: `sudo bash scripts/oci/setup-swap.sh 4G --force`.
+
+### Bảo mật cơ bản (làm tay)
+
+Script cố tình **không** sửa SSH/firewall để tránh tự khoá mình ra ngoài. Làm sau khi đã xác nhận login bằng key:
+
+- SSH key only, tắt password login:
   ```bash
-  sudo fallocate -l 2G /swapfile && sudo chmod 600 /swapfile
-  sudo mkswap /swapfile && sudo swapon /swapfile
-  echo '/swapfile none swap sw 0 0' | sudo tee -a /etc/fstab
+  sudo sed -i 's/^#\?PasswordAuthentication.*/PasswordAuthentication no/' /etc/ssh/sshd_config
+  sudo sed -i 's/^#\?PermitRootLogin.*/PermitRootLogin no/' /etc/ssh/sshd_config
+  sudo sshd -t && sudo systemctl reload ssh
   ```
-- Log rotation toàn cục (compose đã set, nhưng set thêm cho chắc):
+  **Mở một session SSH thứ hai** trước khi reload để phòng bị khoá.
+- OCI Security List / NSG chỉ mở port **22**. Không mở 5432/8088/8090; compose đã bind các cổng đó vào `127.0.0.1`.
+- Kiểm tra sau khi cài:
   ```bash
-  sudo tee /etc/docker/daemon.json >/dev/null <<'EOF'
-  {"log-driver":"json-file","log-opts":{"max-size":"10m","max-file":"3"}}
-  EOF
-  sudo systemctl restart docker
+  docker version
+  docker compose version
+  docker info --format '{{.LoggingDriver}}'   # json-file
   ```
 
 ## 2. Cloudflare Tunnel
@@ -207,7 +253,7 @@ docker image prune -af --filter "until=168h"
 
 ## 11. Monitoring (optional)
 
-Repo `develop` hiện **chưa có** `monitoring/` (nằm ở nhánh observability). Khi đã merge nhánh đó, thêm Prometheus/Grafana vào compose deploy hoặc dùng file override. Đừng public Prometheus/Grafana; chỉ SSH tunnel hoặc Cloudflare Access.
+`monitoring/` đã có trên `develop` (Prometheus + Grafana), nhưng hiện chỉ nằm trong `docker-compose.yml` (dev), chưa có trong `docker-compose.deploy.yml`. Muốn chạy trên VPS thì thêm service bằng file override hoặc copy block từ compose dev. Đừng public Prometheus/Grafana; chỉ SSH tunnel hoặc Cloudflare Access.
 
 Tối thiểu nên có:
 - Uptime check bên ngoài cho `https://petzone-api.nguyenlh.tech/actuator/health`.
@@ -223,6 +269,8 @@ Tối thiểu nên có:
 | Keycloak redirect sai domain | `KC_HOSTNAME` sai hoặc thiếu `KC_PROXY_HEADERS=xforwarded`. |
 | Frontend gọi API lỗi CORS | Kiểm tra `NEXT_PUBLIC_API_GATEWAY_URL` trên Vercel và CORS gateway. |
 | `--wait` timeout | Một service unhealthy; xem `docker compose ps` + log service đó. |
+| Container exit 137 / OOMKilled | Thiếu RAM hoặc swap; xem `dmesg -T | grep -i oom` và `docker inspect <container> --format '{{.State.OOMKilled}}'`. |
+| Swap không active sau reboot | Thiếu dòng trong `/etc/fstab`; chạy lại `scripts/oci/setup-swap.sh`. |
 | Hết disk | `docker system df`, prune image/log, tăng block volume. |
 | Keycloak 502/503 | Keycloak chưa lên sau Postgres; chờ 30–60s rồi kiểm tra log. |
 

@@ -75,3 +75,8 @@ Thumbs.db
 
 # Docker volumes
 **/volumes/
+
+/docs/
+/scripts/
+
+skills-lock.json

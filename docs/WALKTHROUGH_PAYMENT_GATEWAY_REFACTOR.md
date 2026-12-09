@@ -294,7 +294,7 @@ Hệ thống được tái cấu trúc theo mô hình **Command/Context Pattern 
    VNPAY_TMN_CODE=LPY4D96Y
    VNPAY_HASH_SECRET=YOUR_VNPAY_HASH_SECRET
    VNPAY_PAY_URL=https://sandbox.vnpayment.vn/paymentv2/vpcpay.html
-   VNPAY_RETURN_URL=http://localhost:5173/payment/callback
+   VNPAY_RETURN_URL=http://localhost:3000/payment/callback
    VNPAY_IPN_URL=https://your-domain.com/api/public/payments/webhook/vnpay
 
    # SePay Configuration

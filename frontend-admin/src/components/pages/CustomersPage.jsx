@@ -1,13 +1,13 @@
 'use client';
 
-// src/pages/CustomersPage.jsx
+// src/components/pages/CustomersPage.jsx
 import { useState, useMemo } from 'react';
 import { Users, UserPlus, Plus, TrendingUp, MoreVertical, Edit, Trash2, RotateCcw } from 'lucide-react';
-import { useUsers, useSearchUsers, useUserStatistics, useCreateUser, useUpdateUser, useDeleteUser } from '../hooks/useUsers';
-import CustomerModal from '../components/CustomerModal';
-import CustomerDetailDrawer from '../components/CustomerDetailDrawer';
-import { ColumnFilter, ColumnSort, CardHeaderSearch } from '../components/TableControls';
-import Pagination from '../components/Pagination';
+import { useUsers, useSearchUsers, useUserStatistics, useCreateUser, useUpdateUser, useDeleteUser } from '@/hooks/useUsers';
+import CustomerModal from '@/components/CustomerModal';
+import CustomerDetailDrawer from '@/components/CustomerDetailDrawer';
+import { ColumnFilter, ColumnSort, CardHeaderSearch } from '@/components/TableControls';
+import Pagination from '@/components/Pagination';
 
 const STATUSES = [
   { value: 'ALL', label: 'Tất cả trạng thái' },

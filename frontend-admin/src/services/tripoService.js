@@ -2,7 +2,7 @@
 import axios from 'axios';
 
 const TRIPO_API_KEY = process.env.NEXT_PUBLIC_TRIPO_API_KEY || '';
-// Use the Vite dev proxy (/tripo-api → https://api.tripo3d.ai/v2/openapi)
+// Use the Next.js rewrite (/tripo-api → https://api.tripo3d.ai/v2/openapi)
 // so requests are forwarded server-side and never trigger CORS preflight.
 const TRIPO_BASE_URL = '/tripo-api';
 

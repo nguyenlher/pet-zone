@@ -1,15 +1,15 @@
 'use client';
 
-// src/pages/ProductsPage.jsx
+// src/components/pages/ProductsPage.jsx
 import { useState, useMemo } from 'react';
 import { Package, Plus, ShoppingBag, TrendingUp, MoreVertical, Edit, Trash2, RotateCcw } from 'lucide-react';
-import { useProducts, useCreateProduct, useUpdateProduct, useDeleteProduct } from '../hooks/useProducts';
-import ProductModal from '../components/ProductModal';
-import StatusBadge from '../components/StatusBadge';
-import ProductDetailDrawer from '../components/ProductDetailDrawer';
-import { productService } from '../services/productService';
-import { ColumnFilter, ColumnSort, CardHeaderSearch } from '../components/TableControls';
-import Pagination from '../components/Pagination';
+import { useProducts, useCreateProduct, useUpdateProduct, useDeleteProduct } from '@/hooks/useProducts';
+import ProductModal from '@/components/ProductModal';
+import StatusBadge from '@/components/StatusBadge';
+import ProductDetailDrawer from '@/components/ProductDetailDrawer';
+import { productService } from '@/services/productService';
+import { ColumnFilter, ColumnSort, CardHeaderSearch } from '@/components/TableControls';
+import Pagination from '@/components/Pagination';
 
 const CATEGORIES = [
   { value: 'ALL', label: 'Tất cả danh mục' },

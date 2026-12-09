@@ -49,5 +49,9 @@ export function middleware(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ['/((?!_next/static|_next/image|favicon.ico|icon.svg).*)'],
+  matcher: [
+    // Skip Next internals, API routes, Tripo proxy and static assets so the
+    // login page can load its favicon/icons without an auth redirect.
+    '/((?!_next/static|_next/image|api|tripo-api|favicon.ico|icon.svg|favicon.svg|icons.svg|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico)$).*)',
+  ],
 };

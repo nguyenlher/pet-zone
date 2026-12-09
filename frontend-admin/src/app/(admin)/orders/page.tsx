@@ -1,6 +1,6 @@
 'use client';
 
-import OrdersPage from '@/views/OrdersPage';
+import OrdersPage from '@/components/pages/OrdersPage';
 
 export default function AdminOrdersRoute() {
   return <OrdersPage />;

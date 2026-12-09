@@ -1,16 +1,16 @@
 'use client';
 
-// src/pages/DashboardPage.jsx
+// src/components/pages/DashboardPage.jsx
 import { useMemo } from 'react';
 import { 
   Users, ShoppingBag, Package, ShoppingCart, 
   Clock, Printer 
 } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
-import api from '../services/api';
-import StatusBadge from '../components/StatusBadge';
-import SalesChart from '../components/SalesChart';
-import { useOrderStats } from '../hooks/useStatistics';
+import api from '@/services/api';
+import StatusBadge from '@/components/StatusBadge';
+import SalesChart from '@/components/SalesChart';
+import { useOrderStats } from '@/hooks/useStatistics';
 
 // Direct API count fetchers
 const fetchCounts = async () => {

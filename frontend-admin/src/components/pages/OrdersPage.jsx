@@ -1,12 +1,12 @@
 'use client';
 
-// src/pages/OrdersPage.jsx
+// src/components/pages/OrdersPage.jsx
 import { useState, useMemo } from 'react';
 import { ShoppingCart, CheckCircle2, Clock } from 'lucide-react';
-import OrdersTable from '../components/OrdersTable';
-import OrderDetailPanel from '../components/OrderDetailPanel';
-import UpdateStatusModal from '../components/UpdateStatusModal';
-import { useOrders, useUpdateOrderStatus, useDeleteOrder } from '../hooks/useOrders';
+import OrdersTable from '@/components/OrdersTable';
+import OrderDetailPanel from '@/components/OrderDetailPanel';
+import UpdateStatusModal from '@/components/UpdateStatusModal';
+import { useOrders, useUpdateOrderStatus, useDeleteOrder } from '@/hooks/useOrders';
 
 export default function OrdersPage() {
   const [selectedOrder, setSelectedOrder] = useState(null);

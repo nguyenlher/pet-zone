@@ -1,15 +1,15 @@
 'use client';
 
-// src/pages/PetsPage.jsx
+// src/components/pages/PetsPage.jsx
 import { useState, useMemo } from 'react';
 import { PawPrint, Plus, Dog, MoreVertical, Edit, Trash2, RotateCcw } from 'lucide-react';
-import { usePets, useCreatePet, useUpdatePet, useDeletePet } from '../hooks/usePets';
-import PetModal from '../components/PetModal';
-import StatusBadge from '../components/StatusBadge';
-import PetDetailDrawer from '../components/PetDetailDrawer';
-import { petService } from '../services/petService';
-import { ColumnFilter, ColumnSort, CardHeaderSearch } from '../components/TableControls';
-import Pagination from '../components/Pagination';
+import { usePets, useCreatePet, useUpdatePet, useDeletePet } from '@/hooks/usePets';
+import PetModal from '@/components/PetModal';
+import StatusBadge from '@/components/StatusBadge';
+import PetDetailDrawer from '@/components/PetDetailDrawer';
+import { petService } from '@/services/petService';
+import { ColumnFilter, ColumnSort, CardHeaderSearch } from '@/components/TableControls';
+import Pagination from '@/components/Pagination';
 
 const STATUSES = [
   { value: 'ALL', label: 'Tất cả trạng thái' },

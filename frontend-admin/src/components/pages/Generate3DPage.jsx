@@ -1,15 +1,15 @@
 'use client';
 
-// src/pages/Generate3DPage.jsx
+// src/components/pages/Generate3DPage.jsx
 import { useState, useRef, useEffect } from 'react';
 import {
   Upload, Image as ImageIcon, Loader2, Download, Eye,
   Trash2, CheckCircle, XCircle, Clock, Zap, RefreshCw,
   AlertCircle, Box, Save, Search
 } from 'lucide-react';
-import { useGenerateModel, useTaskList, useCancelTask, useTaskStatus, useSave3DModelToPet } from '../hooks/useTripo';
-import { usePets } from '../hooks/usePets';
-import { DEFAULT_MODEL_VERSION } from '../services/tripoService';
+import { useGenerateModel, useTaskList, useCancelTask, useTaskStatus, useSave3DModelToPet } from '@/hooks/useTripo';
+import { usePets } from '@/hooks/usePets';
+import { DEFAULT_MODEL_VERSION } from '@/services/tripoService';
 
 /* ─── Model versions: cheapest first ─────────────────────────────────────── */
 const MODEL_VERSIONS = [

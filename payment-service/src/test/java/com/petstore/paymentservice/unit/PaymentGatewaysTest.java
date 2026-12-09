@@ -68,7 +68,7 @@ class PaymentGatewaysTest {
         vnPayProperties.setTmnCode("TEST_TMN");
         vnPayProperties.setHashSecret("SECRET_KEY_1234567890");
         vnPayProperties.setPayUrl("https://sandbox.vnpayment.vn/paymentv2/vpcpay.html");
-        vnPayProperties.setReturnUrl("http://localhost:5173/payment/callback");
+        vnPayProperties.setReturnUrl("http://localhost:3000/payment/callback");
         vnPayProperties.setCurrency("VND");
         vnPayProperties.setVersion("2.1.0");
         vnPayProperties.setCommand("pay");

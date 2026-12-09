@@ -53,7 +53,7 @@ src/
 │   │   ├── customers/
 │   │   └── items/{pets,products}/
 │   ├── login/               # Trang đăng nhập (ngoài AdminShell)
-│   └── api/                 # BFF: auth/login, auth/logout, auth/me, proxy
+│   └── api/                 # BFF: auth/login, auth/logout, auth/me, proxy, tripo
 ├── components/
 │   ├── pages/               # DashboardPage, OrdersPage, PetsPage...
 │   ├── providers/           # QueryProvider
@@ -68,6 +68,9 @@ src/
 - Port dev: `3001`
 - Gọi backend: axios `baseURL: /api/proxy` → route handler `src/app/api/proxy/[...path]`
   tự gắn access token, tự refresh token và set lại cookie.
+- Gọi Tripo 3D: `tripoService` gọi `/api/tripo/*`; route handler
+  `src/app/api/tripo/[...path]` kiểm tra session admin rồi mới gắn
+  `TRIPO_API_KEY` (server-only, không dùng prefix `NEXT_PUBLIC_`).
 - `src/middleware.ts` chặn route chưa đăng nhập và kiểm tra role `ADMIN`.
 
 ## Quy ước

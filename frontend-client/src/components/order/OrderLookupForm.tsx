@@ -53,7 +53,7 @@ export default function OrderLookupForm() {
 
       // Success, route to order detail
       router.push(`/order/${cleanOrderId}`);
-    } catch (err: any) {
+    } catch (err) {
       console.error('Order lookup failed:', err);
       setError('Không tìm thấy đơn hàng hoặc mã đơn hàng không đúng định dạng.');
       setIsLoading(false);

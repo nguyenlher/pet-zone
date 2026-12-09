@@ -33,7 +33,7 @@ export default async function AccountOrdersPage({ searchParams }: AccountOrdersP
     redirect('/auth/signin?callbackUrl=/account/orders');
   }
 
-  const accessToken = (session as any)?.accessToken as string | undefined;
+  const accessToken = session?.accessToken;
   if (!accessToken) {
     redirect('/auth/signin?callbackUrl=/account/orders');
   }

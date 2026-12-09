@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useSyncExternalStore } from 'react';
 import { useCartStore } from '@/store/useCartStore';
 import { StoreItem, CartItem } from '@/types';
 
@@ -22,13 +22,12 @@ export interface CartContextType {
   isHydrated?: boolean;
 }
 
+const emptySubscribe = () => () => {};
+
 export const useCart = (): CartContextType => {
   const store = useCartStore();
-  const [isHydrated, setIsHydrated] = useState(false);
-
-  useEffect(() => {
-    setIsHydrated(true);
-  }, []);
+  // false during SSR/first hydration, true on the client afterwards.
+  const isHydrated = useSyncExternalStore(emptySubscribe, () => true, () => false);
 
   // During SSR or before client hydration finishes, provide safe defaults to avoid mismatch, then switch to hydrated cart
   const cart = isHydrated ? store.cart : [];

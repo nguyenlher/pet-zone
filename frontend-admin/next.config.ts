@@ -13,14 +13,6 @@ const nextConfig: NextConfig = {
       },
     ],
   },
-  async rewrites() {
-    return [
-      {
-        source: '/tripo-api/:path*',
-        destination: 'https://api.tripo3d.ai/v2/openapi/:path*',
-      },
-    ];
-  },
 };
 
 export default nextConfig;

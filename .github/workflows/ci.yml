@@ -155,7 +155,6 @@ jobs:
 
       - name: Run ESLint
         working-directory: ./${{ matrix.frontend }}
-        continue-on-error: true
         run: npm run lint
 
       - name: Build Frontend App

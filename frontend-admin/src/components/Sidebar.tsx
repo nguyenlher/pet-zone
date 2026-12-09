@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useMemo, useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import {
@@ -44,25 +44,23 @@ export default function Sidebar({
 }: SidebarProps) {
   const pathname = usePathname();
   const router = useRouter();
-  const [openDropdowns, setOpenDropdowns] = useState<Record<string, boolean>>({});
+  const [userOpenDropdowns, setUserOpenDropdowns] = useState<Record<string, boolean>>({});
 
-  const isChildActive = (children?: { path: string }[]) =>
-    Boolean(children?.some((child) => pathname === child.path));
-
-  useEffect(() => {
-    const initial: Record<string, boolean> = {};
+  // Dropdowns containing the active route open automatically; user toggles override.
+  const openDropdowns = useMemo(() => {
+    const autoOpen: Record<string, boolean> = {};
     navItems.forEach((item) => {
-      if (item.hasDropdown && item.children && isChildActive(item.children)) {
-        initial[item.id] = true;
+      if (item.hasDropdown && item.children?.some((child) => pathname === child.path)) {
+        autoOpen[item.id] = true;
       }
     });
-    setOpenDropdowns(initial);
-  }, [pathname]);
+    return { ...autoOpen, ...userOpenDropdowns };
+  }, [pathname, userOpenDropdowns]);
 
   const toggleDropdown = (itemId: string) => {
-    setOpenDropdowns((prev) => ({
+    setUserOpenDropdowns((prev) => ({
       ...prev,
-      [itemId]: !prev[itemId],
+      [itemId]: !openDropdowns[itemId],
     }));
   };
 
@@ -135,7 +133,9 @@ export default function Sidebar({
             const isActive = pathname === item.path;
             const hasChildren = item.hasDropdown && item.children;
             const isDropdownOpen = openDropdowns[item.id];
-            const isAnyChildActive = hasChildren && isChildActive(item.children);
+            const isAnyChildActive = Boolean(
+              hasChildren && item.children?.some((child) => pathname === child.path)
+            );
 
             if (hasChildren && item.children) {
               return (

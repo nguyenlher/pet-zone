@@ -27,7 +27,7 @@ class ThreeErrorBoundary extends React.Component<
     return { hasError: true };
   }
 
-  componentDidCatch(error: any) {
+  componentDidCatch(error: unknown) {
     console.warn('3D Model viewer render error:', error);
   }
 

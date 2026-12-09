@@ -49,7 +49,7 @@ export default async function PaymentCallbackPage({ searchParams }: PaymentCallb
       message: callbackRes.message || (callbackRes.success ? 'Thanh toán thành công' : 'Giao dịch không thành công'),
       transactionId: callbackRes.transactionId || queryParams['vnp_TransactionNo'] || '',
     };
-  } catch (err: any) {
+  } catch (err) {
     console.error('Payment callback verification error:', err);
     // If backend response code is 00 from VNPay query
     const isVnPay00 = queryParams['vnp_ResponseCode'] === '00';

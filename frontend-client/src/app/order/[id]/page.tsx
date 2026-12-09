@@ -31,14 +31,14 @@ const statusMap: Record<string, { label: string; color: string; bg: string; bord
 export default async function OrderDetailPage({ params }: OrderDetailPageProps) {
   const { id } = await params;
   const session = await auth();
-  const accessToken = (session as any)?.accessToken as string | undefined;
+  const accessToken = session?.accessToken;
 
   let order: Order | null = null;
   let errorMsg: string | null = null;
 
   try {
     order = await getOrderById(id, accessToken);
-  } catch (err: any) {
+  } catch (err) {
     console.error(`Failed to fetch order ${id}:`, err);
     errorMsg = 'Không tìm thấy đơn hàng hoặc đơn hàng không tồn tại.';
   }

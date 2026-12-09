@@ -1,5 +1,6 @@
 import NextAuth from 'next-auth';
 import Credentials from 'next-auth/providers/credentials';
+import type { JWT } from 'next-auth/jwt';
 
 const getKeycloakIssuer = () => {
   const envIssuer = process.env.KEYCLOAK_ISSUER || process.env.NEXT_PUBLIC_KEYCLOAK_ISSUER;
@@ -17,14 +18,14 @@ const getKeycloakClientSecret = () => {
   return 'FGMD5FRv6U68WA9yOYSAqaTTBquZHoGC';
 };
 
-async function refreshAccessToken(token: any) {
+async function refreshAccessToken(token: JWT) {
   try {
     const issuer = getKeycloakIssuer();
 
     const bodyParams: Record<string, string> = {
       client_id: process.env.KEYCLOAK_CLIENT_ID || 'user-service',
       grant_type: 'refresh_token',
-      refresh_token: token.refreshToken,
+      refresh_token: token.refreshToken ?? '',
       client_secret: getKeycloakClientSecret(),
     };
 
@@ -174,8 +175,8 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
             refreshToken: data.refresh_token,
             expiresAt: Math.floor(Date.now() / 1000 + (data.expires_in || 300)),
           };
-        } catch (err: any) {
-          console.error('Keycloak OIDC login error:', err?.message || err);
+        } catch (err) {
+          console.error('Keycloak OIDC login error:', err instanceof Error ? err.message : err);
           return null;
         }
       },
@@ -187,9 +188,9 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
   callbacks: {
     async jwt({ token, user }) {
       if (user) {
-        token.accessToken = (user as any).accessToken;
-        token.refreshToken = (user as any).refreshToken;
-        token.expiresAt = (user as any).expiresAt;
+        token.accessToken = user.accessToken;
+        token.refreshToken = user.refreshToken;
+        token.expiresAt = user.expiresAt;
         token.user = {
           id: user.id,
           name: user.name,
@@ -205,7 +206,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
       }
 
       // Check if access token is still valid
-      if (token.expiresAt && Date.now() < (token.expiresAt as number) * 1000) {
+      if (token.expiresAt && Date.now() < token.expiresAt * 1000) {
         return token;
       }
 
@@ -223,15 +224,14 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
           user: undefined,
           accessToken: undefined,
           error: 'RefreshAccessTokenError',
-        } as any;
+        };
       }
 
-      (session as any).accessToken = token.accessToken as string;
-      if (token.user) {
-        session.user = {
-          ...session.user,
-          ...(token.user as any),
-        };
+      session.accessToken = token.accessToken;
+      if (token.user && session.user) {
+        if (token.user.id) session.user.id = token.user.id;
+        if (token.user.name) session.user.name = token.user.name;
+        if (token.user.email) session.user.email = token.user.email;
       }
       return session;
     },

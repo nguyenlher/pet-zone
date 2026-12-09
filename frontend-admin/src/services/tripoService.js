@@ -1,8 +1,8 @@
 // src/services/tripoService.js
 import axios from 'axios';
 
-const TRIPO_API_KEY = import.meta.env.VITE_TRIPO_API_KEY || '';
-// Use the Vite dev proxy (/tripo-api → https://api.tripo3d.ai/v2/openapi)
+const TRIPO_API_KEY = process.env.NEXT_PUBLIC_TRIPO_API_KEY || '';
+// Use the Next.js rewrite (/tripo-api → https://api.tripo3d.ai/v2/openapi)
 // so requests are forwarded server-side and never trigger CORS preflight.
 const TRIPO_BASE_URL = '/tripo-api';
 
@@ -122,7 +122,7 @@ export const downloadAndUploadToCloudinary = async (glbUrl, petId) => {
     formData.append('publicId', `pet_${petId}`);
     
     const uploadResponse = await axios.post(
-      `${import.meta.env.VITE_API_BASE_URL || 'http://localhost:8090'}/api/media/upload-model`,
+      `${process.env.NEXT_PUBLIC_API_GATEWAY_URL || 'http://localhost:8090'}/api/media/upload-model`,
       formData,
       {
         headers: {

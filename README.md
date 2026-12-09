@@ -51,8 +51,8 @@
 
 ### Frontend Applications
 
-- **Frontend Client (Next.js)** - Customer-facing web application built with Next.js 15 App Router, React 19, Tailwind CSS, and Three.js 3D viewer.
-- **Frontend Admin** - Administrative management dashboard built with React, Vite, and Recharts.
+- **Frontend Client (Next.js)** - Customer-facing web application built with Next.js 16 App Router, React 19, Tailwind CSS, and Three.js 3D viewer.
+- **Frontend Admin** - Administrative management dashboard built with Next.js 16 App Router, React 19, and Recharts.
 
 ### Infrastructure Services
 
@@ -88,8 +88,8 @@
 | Keycloak | latest |
 
 ### Frontend
-- **Client App**: Next.js 15, React 19, TypeScript, Tailwind CSS, Three.js, Lucide React
-- **Admin App**: React 19, Vite, Tailwind CSS, Recharts, Axios, React Router DOM
+- **Client App**: Next.js 16, React 19, TypeScript, Tailwind CSS, Three.js, Lucide React
+- **Admin App**: Next.js 16 App Router, React 19, TypeScript, Tailwind CSS, Recharts, Axios
 
 ### DevOps & Cloud
 - **Containerization**: Docker & Docker Compose
@@ -109,8 +109,8 @@ pet-zone/
 ├── payment-service/          # VNPay & transaction payment service (Port 8085)
 ├── notification-service/     # Event-driven email notification service (Port 8086)
 ├── statistics-service/       # Business analytics & revenue metrics service (Port 8087)
-├── frontend-client-nextjs/   # Modern Customer Frontend (Next.js 15 App Router)
-├── frontend-admin/           # Administrative Dashboard (React + Vite)
+├── frontend-client/          # Modern Customer Frontend (Next.js 16 App Router)
+├── frontend-admin/           # Administrative Dashboard (Next.js 16 App Router)
 ├── postgres-init/            # PostgreSQL database initialization scripts
 ├── docker-compose.yml        # Docker orchestration compose file
 └── .env                      # Environment variables configuration
@@ -228,7 +228,7 @@ Full runbook: [`docs/DEPLOY_GHCR_CLOUDFLARE.md`](docs/DEPLOY_GHCR_CLOUDFLARE.md)
 
 #### Customer Frontend (Next.js):
 ```bash
-cd frontend-client-nextjs
+cd frontend-client
 npm install
 npm run dev
 ```
@@ -240,7 +240,7 @@ cd frontend-admin
 npm install
 npm run dev
 ```
-> Access dashboard at: **http://localhost:5173**
+> Access dashboard at: **http://localhost:3001**
 
 ---
 
@@ -301,8 +301,8 @@ docker run --rm -i --network pet-zone_super-petmark-3d-network \
 
 | Application | Port | Local URL | Technology |
 |-------------|------|-----------|------------|
-| **Client App** | 3000 | http://localhost:3000 | Next.js 15, Three.js 3D |
-| **Admin Dashboard** | 5173 | http://localhost:5173 | React, Vite, Recharts |
+| **Client App** | 3000 | http://localhost:3000 | Next.js 16, Three.js 3D |
+| **Admin Dashboard** | 3001 | http://localhost:3001 | Next.js 16, Recharts |
 
 ---
 

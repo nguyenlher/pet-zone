@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useRef, Suspense } from 'react';
+import axios from 'axios';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Turnstile, type TurnstileInstance } from '@marsidev/react-turnstile';
 import { PawPrint, Eye, EyeOff } from 'lucide-react';
@@ -32,10 +33,12 @@ function LoginContent() {
       await authService.login(email.trim(), password, captchaToken);
       router.push(callbackUrl);
       router.refresh();
-    } catch (err: any) {
+    } catch (err) {
       turnstileRef.current?.reset();
       setCaptchaToken(null);
-      const serverMsg = err?.response?.data?.message;
+      const serverMsg = axios.isAxiosError<{ message?: string }>(err)
+        ? err.response?.data?.message
+        : undefined;
       setError(
         serverMsg || 'Đăng nhập không thành công. Vui lòng kiểm tra lại thông tin.'
       );

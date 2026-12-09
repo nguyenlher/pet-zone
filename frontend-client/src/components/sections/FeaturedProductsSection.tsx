@@ -15,7 +15,6 @@ export const FeaturedProductsSection: React.FC = () => {
 
   useEffect(() => {
     let isMounted = true;
-    setLoading(true);
 
     fetchTopSellingProducts(10)
       .then((products) => {

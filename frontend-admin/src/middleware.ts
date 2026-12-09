@@ -12,7 +12,6 @@ export function middleware(request: NextRequest) {
   if (
     pathname.startsWith('/_next') ||
     pathname.startsWith('/api') ||
-    pathname.startsWith('/tripo-api') ||
     pathname === '/icon.svg' ||
     pathname === '/favicon.ico'
   ) {
@@ -50,8 +49,8 @@ export function middleware(request: NextRequest) {
 
 export const config = {
   matcher: [
-    // Skip Next internals, API routes, Tripo proxy and static assets so the
-    // login page can load its favicon/icons without an auth redirect.
-    '/((?!_next/static|_next/image|api|tripo-api|favicon.ico|icon.svg|favicon.svg|icons.svg|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico)$).*)',
+    // Skip Next internals, API routes and static assets so the login page
+    // can load its favicon/icons without an auth redirect.
+    '/((?!_next/static|_next/image|api|favicon.ico|icon.svg|favicon.svg|icons.svg|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico)$).*)',
   ],
 };

@@ -4,6 +4,7 @@ import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useCart } from '@/context/CartContext';
+import { useCartBackup } from '@/hooks/useCartBackup';
 import { CheckCircle2, XCircle, ArrowRight, RotateCcw, AlertTriangle, Package } from 'lucide-react';
 
 interface PaymentCallbackClientViewProps {
@@ -22,7 +23,7 @@ export default function PaymentCallbackClientView({
 }: PaymentCallbackClientViewProps) {
   const router = useRouter();
   const { clearCart, restoreCart, cart } = useCart();
-  const [hasBackup, setHasBackup] = useState(false);
+  const { hasBackup, notifyBackupChange } = useCartBackup();
 
   useEffect(() => {
     try {
@@ -30,16 +31,12 @@ export default function PaymentCallbackClientView({
         clearCart();
         localStorage.removeItem('petzone_cart_backup');
         sessionStorage.removeItem('pending_vnpay_order');
-      } else {
-        const backup = localStorage.getItem('petzone_cart_backup');
-        if (backup && JSON.parse(backup).length > 0) {
-          setHasBackup(true);
-        }
+        notifyBackupChange();
       }
     } catch {
       // Ignore
     }
-  }, [result.success, clearCart]);
+  }, [result.success, clearCart, notifyBackupChange]);
 
   const handleRestoreCartAndRetry = () => {
     try {
@@ -47,6 +44,8 @@ export default function PaymentCallbackClientView({
       if (backup) {
         const parsed = JSON.parse(backup);
         restoreCart(parsed);
+        localStorage.removeItem('petzone_cart_backup');
+        notifyBackupChange();
       }
     } catch {
       // Ignore

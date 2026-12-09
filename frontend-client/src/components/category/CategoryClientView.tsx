@@ -69,13 +69,15 @@ export const CategoryClientView: React.FC<CategoryClientViewProps> = ({
   const [isPending, startTransition] = useTransition();
   const productsSectionRef = useRef<HTMLDivElement>(null);
 
-  // Local state for search input to allow smooth typing before debounce
+  // Local state for search input to allow smooth typing before debounce.
+  // Keep it in sync when the URL changes externally without an effect.
   const [searchTerm, setSearchTerm] = useState(currentSearch);
+  const [searchPropSnapshot, setSearchPropSnapshot] = useState(currentSearch);
 
-  // Sync search input if URL changes externally
-  useEffect(() => {
+  if (currentSearch !== searchPropSnapshot) {
+    setSearchPropSnapshot(currentSearch);
     setSearchTerm(currentSearch);
-  }, [currentSearch]);
+  }
 
   // Navigate with updated query parameters
   const updateUrl = (updates: {

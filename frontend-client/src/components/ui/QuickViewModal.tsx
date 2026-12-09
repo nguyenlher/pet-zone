@@ -6,7 +6,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { X, Star, Plus, Minus, Check, Box, Image as ImageIcon, ShieldCheck } from 'lucide-react';
 import { useCart } from '../../context/CartContext';
 import { PET_3D_MODELS } from '@/constants/pet3dModels';
-import { isPetItem } from '@/types';
+import { isPetItem, type StoreItem } from '@/types';
 
 // Dynamic import with ssr: false for mobile & bundle optimization
 const QuickView3DViewer = dynamic(
@@ -24,8 +24,25 @@ const QuickView3DViewer = dynamic(
 );
 
 export const QuickViewModal: React.FC = () => {
-  const { quickViewProduct, setQuickViewProduct, addToCart, cart, setIsCartOpen } = useCart();
-  const [selectedColor, setSelectedColor] = useState<string | undefined>(undefined);
+  const { quickViewProduct } = useCart();
+
+  return (
+    <AnimatePresence>
+      {quickViewProduct && (
+        <QuickViewModalContent key={quickViewProduct.id} product={quickViewProduct} />
+      )}
+    </AnimatePresence>
+  );
+};
+
+interface QuickViewModalContentProps {
+  product: StoreItem;
+}
+
+const QuickViewModalContent: React.FC<QuickViewModalContentProps> = ({ product }) => {
+  const { setQuickViewProduct, addToCart, cart, setIsCartOpen } = useCart();
+  const quickViewProduct = product;
+  const [selectedColor, setSelectedColor] = useState<string | undefined>(product.colors?.[0]?.name);
   const [quantity, setQuantity] = useState(1);
   const [activeImageIndex, setActiveImageIndex] = useState(0);
   const [isAdded, setIsAdded] = useState(false);
@@ -61,16 +78,6 @@ export const QuickViewModal: React.FC = () => {
     }
     return breed;
   }, [quickViewProduct]);
-
-  // Reset state when product opens or changes
-  useEffect(() => {
-    if (quickViewProduct) {
-      setQuantity(1);
-      setViewMode('image');
-      setActiveImageIndex(0);
-      setSelectedColor(quickViewProduct.colors?.[0]?.name);
-    }
-  }, [quickViewProduct?.id]);
 
   // Resolve matching 3D model for pet
   const resolvedModelUrl = useMemo(() => {
@@ -143,9 +150,7 @@ export const QuickViewModal: React.FC = () => {
     : '';
 
   return (
-    <AnimatePresence>
-      {quickViewProduct && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 overflow-y-auto">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 overflow-y-auto">
           {/* Backdrop */}
           <motion.div
             initial={{ opacity: 0 }}
@@ -459,8 +464,6 @@ export const QuickViewModal: React.FC = () => {
             </div>
           </div>
         </motion.div>
-        </div>
-      )}
-    </AnimatePresence>
+    </div>
   );
 };

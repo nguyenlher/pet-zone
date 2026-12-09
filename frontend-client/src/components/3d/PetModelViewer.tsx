@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, Suspense } from 'react';
+import React, { useState, useSyncExternalStore, Suspense } from 'react';
 import { Canvas } from '@react-three/fiber';
 import { ContactShadows, Environment, OrbitControls } from '@react-three/drei';
 import { RealPet3DModel } from './RealPet3DModel';
@@ -8,16 +8,11 @@ import { PET_3D_MODELS, Pet3DModelItem } from '@/constants/pet3dModels';
 import { RotateCw, Shuffle } from 'lucide-react';
 
 const ZERO_MOUSE_POS = { x: 0, y: 0 };
+const emptySubscribe = () => () => {};
 
 export const PetModelViewer: React.FC = () => {
   const [petIndex, setPetIndex] = useState<number>(0);
-  const [isClient, setIsClient] = useState(false);
-
-  useEffect(() => {
-    setIsClient(true);
-    const randomIndex = Math.floor(Math.random() * PET_3D_MODELS.length);
-    setPetIndex(randomIndex);
-  }, []);
+  const isClient = useSyncExternalStore(emptySubscribe, () => true, () => false);
 
   const handleNextPet = (e: React.MouseEvent) => {
     e.stopPropagation();

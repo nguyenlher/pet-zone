@@ -17,7 +17,18 @@ export interface AdminUserInfo {
   roles: string[];
 }
 
-export function decodeJwtPayload(token: string): Record<string, any> | null {
+interface JwtPayload {
+  sub?: string;
+  email?: string;
+  name?: string;
+  preferred_username?: string;
+  exp?: number;
+  roles?: string[];
+  realm_access?: { roles?: string[] };
+  resource_access?: Record<string, { roles?: string[] }>;
+}
+
+export function decodeJwtPayload(token: string): JwtPayload | null {
   try {
     const parts = token.split('.');
     if (parts.length < 2) return null;
@@ -27,7 +38,7 @@ export function decodeJwtPayload(token: string): Record<string, any> | null {
     const binary = atob(padded);
     const bytes = Uint8Array.from(binary, (c) => c.charCodeAt(0));
     const jsonPayload = new TextDecoder().decode(bytes);
-    return JSON.parse(jsonPayload);
+    return JSON.parse(jsonPayload) as JwtPayload;
   } catch {
     return null;
   }
@@ -39,8 +50,8 @@ export function getRolesFromToken(token: string): string[] {
 
   const realmRoles: string[] = decoded.realm_access?.roles || [];
   const clientRoles: string[] = [];
-  if (decoded.resource_access && typeof decoded.resource_access === 'object') {
-    Object.values(decoded.resource_access).forEach((client: any) => {
+  if (decoded.resource_access) {
+    Object.values(decoded.resource_access).forEach((client) => {
       if (Array.isArray(client?.roles)) {
         clientRoles.push(...client.roles);
       }

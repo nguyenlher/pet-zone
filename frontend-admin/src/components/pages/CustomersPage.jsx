@@ -454,6 +454,7 @@ export default function CustomersPage() {
           </div>
 
       <CustomerModal
+        key={isModalOpen ? editingUser?.id ?? 'new' : 'closed'}
         isOpen={isModalOpen}
         onClose={() => setIsModalOpen(false)}
         onSubmit={handleModalSubmit}

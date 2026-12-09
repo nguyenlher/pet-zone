@@ -5,6 +5,7 @@ import Link from 'next/link';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 import { useCart } from '@/context/CartContext';
+import { useCartBackup } from '@/hooks/useCartBackup';
 import { createOrder, getOrderById } from '@/services/orderService';
 import { ShippingDetail, CreateOrderPayload } from '@/types';
 import {
@@ -79,6 +80,7 @@ const VIETNAM_CITIES = [
 export default function CheckoutClientView({ initialUser, accessToken }: CheckoutClientViewProps) {
   const router = useRouter();
   const { cart, subtotal, clearCart, restoreCart } = useCart();
+  const { hasBackup, notifyBackupChange } = useCartBackup();
 
   const [formData, setFormData] = useState<ShippingDetail>({
     name: initialUser?.name || '',
@@ -91,7 +93,6 @@ export default function CheckoutClientView({ initialUser, accessToken }: Checkou
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
-  const [hasBackup, setHasBackup] = useState(false);
   const [vnpayModalData, setVnpayModalData] = useState<{
     orderId: string;
     paymentUrl: string;
@@ -125,43 +126,18 @@ export default function CheckoutClientView({ initialUser, accessToken }: Checkou
     return () => clearInterval(timer);
   }, [sepayModalData, accessToken, router]);
 
-  // Check for backup cart on mount
-  useEffect(() => {
-    try {
-      const backup = localStorage.getItem('petzone_cart_backup');
-      if (backup && JSON.parse(backup).length > 0) {
-        setHasBackup(true);
-      }
-    } catch {
-      // Ignore
-    }
-  }, []);
-
   const handleRestoreCart = () => {
     try {
       const backup = localStorage.getItem('petzone_cart_backup');
       if (backup) {
         restoreCart(JSON.parse(backup));
         localStorage.removeItem('petzone_cart_backup');
-        setHasBackup(false);
+        notifyBackupChange();
       }
     } catch {
       // Ignore
     }
   };
-
-  // Auto-fill form when initialUser updates
-  useEffect(() => {
-    if (initialUser) {
-      setFormData((prev) => ({
-        ...prev,
-        name: prev.name || initialUser.name || '',
-        phone: prev.phone || initialUser.phone || '',
-        address: prev.address || initialUser.address || '',
-        city: prev.city || initialUser.city || 'Hồ Chí Minh',
-      }));
-    }
-  }, [initialUser]);
 
   const FREE_SHIPPING_THRESHOLD = 500000;
   const shippingFee = subtotal >= FREE_SHIPPING_THRESHOLD || subtotal === 0 ? 0 : 30000;
@@ -261,9 +237,9 @@ export default function CheckoutClientView({ initialUser, accessToken }: Checkou
         clearCart();
         router.push(`/order/${order.orderId}`);
       }
-    } catch (err: any) {
+    } catch (err) {
       console.error('Checkout error:', err);
-      setSubmitError(err?.message || 'Có lỗi xảy ra khi tạo đơn hàng. Vui lòng thử lại!');
+      setSubmitError(err instanceof Error ? err.message : 'Có lỗi xảy ra khi tạo đơn hàng. Vui lòng thử lại!');
       setIsSubmitting(false);
     }
   };

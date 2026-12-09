@@ -1,6 +1,10 @@
 @import "tailwindcss";
 
 :root {
+  /* Fonts loaded via Google Fonts <link> in app/layout.tsx */
+  --font-inter: 'Inter';
+  --font-plus-jakarta: 'Plus Jakarta Sans';
+
   /* Core Palette — Warm Studio (Admin) */
   --bg-canvas: #F8F5F0;
   --bg-surface: #FFFFFF;

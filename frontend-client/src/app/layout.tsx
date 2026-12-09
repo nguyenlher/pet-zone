@@ -1,5 +1,4 @@
 import type { Metadata } from 'next';
-import { Be_Vietnam_Pro, Plus_Jakarta_Sans } from 'next/font/google';
 import './globals.css';
 import { CartProvider } from '@/context/CartContext';
 import { AuthProvider } from '@/components/providers/AuthProvider';
@@ -8,20 +7,6 @@ import { FallbackBanner } from '@/components/ui/FallbackBanner';
 import { CartDrawer } from '@/components/ui/CartDrawer';
 import { QuickViewModal } from '@/components/ui/QuickViewModal';
 import { ToastNotification } from '@/components/ui/ToastNotification';
-
-const beVietnamPro = Be_Vietnam_Pro({
-  subsets: ['vietnamese', 'latin'],
-  weight: ['400', '500', '600', '700'],
-  variable: '--font-be-vietnam',
-  display: 'swap',
-});
-
-const plusJakarta = Plus_Jakarta_Sans({
-  subsets: ['vietnamese', 'latin'],
-  weight: ['600', '700', '800'],
-  variable: '--font-plus-jakarta',
-  display: 'swap',
-});
 
 export const metadata: Metadata = {
   title: 'Pet Zone',
@@ -43,7 +28,15 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="vi" data-scroll-behavior="smooth" className={`${beVietnamPro.variable} ${plusJakarta.variable}`}>
+    <html lang="vi" data-scroll-behavior="smooth">
+      <head>
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
+        <link
+          href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap"
+          rel="stylesheet"
+        />
+      </head>
       <body className="min-h-screen bg-[#F8F5F0] text-[#1E1B18] font-sans antialiased selection:bg-[#C85A32] selection:text-white">
         <ApiStatusProvider>
           <FallbackBanner />

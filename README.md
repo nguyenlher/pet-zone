@@ -224,6 +224,9 @@ Tunnel is the only public entry point.
 
 Full runbook: [`docs/DEPLOY_GHCR_CLOUDFLARE.md`](docs/DEPLOY_GHCR_CLOUDFLARE.md).
 
+Detailed walkthrough (giải thích từng bước, swap, sysctl, troubleshooting, nhật ký server):
+[`docs/OCI_SERVER_SETUP.md`](docs/OCI_SERVER_SETUP.md).
+
 ### Option 3: Run Frontend Applications Locally
 
 #### Customer Frontend (Next.js):

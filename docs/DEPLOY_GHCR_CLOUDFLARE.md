@@ -3,6 +3,8 @@
 Runbook cho 1 VPS OCI Ampere A1 (2 OCPU / 12 GB, `linux/arm64`).
 Mục tiêu: deploy được, rollback được, không mở port backend ra Internet.
 
+> Muốn hiểu chi tiết từng bước, lý do cấu hình, troubleshooting và nhật ký server thực tế: xem [`OCI_SERVER_SETUP.md`](OCI_SERVER_SETUP.md).
+
 ## Kiến trúc
 
 ```text
@@ -200,7 +202,8 @@ docker compose -f docker-compose.deploy.yml --env-file deploy/.env logs -f api-g
 ```bash
 # health nội bộ trên VPS
 curl -fsS http://127.0.0.1:8090/actuator/health
-curl -fsS -o /dev/null -w '%{http_code}\n' http://127.0.0.1:8081/actuator/health
+docker exec user-service nc -w 1 127.0.0.1 8081 </dev/null && echo "user-service OK"
+# lưu ý: các service Java không publish port ra host, đừng curl 127.0.0.1:8081
 
 # qua domain
 curl -fsS https://petzone-api.nguyenlh.tech/actuator/health
